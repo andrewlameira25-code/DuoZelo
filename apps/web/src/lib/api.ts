@@ -150,3 +150,56 @@ export interface InvitePreview {
   expiraEm: string;
   resumoPrivacidade: string[];
 }
+
+export interface AccountItem {
+  id: string;
+  nome: string;
+  tipo: string;
+  saldoInicial: number;
+  saldoAtual: number;
+  visibilidade: 'privada' | 'agregada' | 'compartilhada';
+  cor: string;
+  donoId: string;
+  donoNome?: string;
+  isOwner: boolean;
+  podeVerExtrato: boolean;
+}
+
+export interface AccountsResponse {
+  saldoConsolidado: number;
+  contas: AccountItem[];
+}
+
+export interface CategoryItem {
+  id: string;
+  nome: string;
+  icone: string;
+  tipo: 'receita' | 'despesa' | 'ambos';
+  sistema: boolean;
+}
+
+export interface TransactionItem {
+  id: string;
+  tipo: 'receita' | 'despesa' | 'transferencia';
+  escopo: 'comum' | 'individual' | 'reembolso';
+  valor: number;
+  data: string;
+  competencia: string;
+  descricao: string;
+  visibilidade: string;
+  conta: { id: string; nome: string } | null;
+  contaDestino: { id: string; nome: string } | null;
+  categoria: { id: string; nome: string; icone: string } | null;
+  autor: { id: string; nome: string } | null;
+  podeExcluir: boolean;
+}
+
+export interface TransactionsResponse {
+  competencia: string;
+  resumo: {
+    receitas: number;
+    despesas: number;
+    balanco: number;
+  };
+  transacoes: TransactionItem[];
+}

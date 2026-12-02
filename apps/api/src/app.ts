@@ -9,6 +9,9 @@ import { errorHandler } from './middlewares/errorHandler.js';
 import { AppError } from './utils/appError.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { couplesRouter, invitesRouter } from './modules/couples/couples.routes.js';
+import { accountsRouter } from './modules/accounts/accounts.routes.js';
+import { categoriesRouter } from './modules/categories/categories.routes.js';
+import { transactionsRouter } from './modules/transactions/transactions.routes.js';
 
 export function createApp() {
   const app = express();
@@ -46,13 +49,16 @@ export function createApp() {
   app.get('/api/v1', (_req, res) => {
     res.json({
       nome: 'DuoZelo API',
-      versao: '0.2.0',
+      versao: '0.3.0',
       status: 'operacional',
     });
   });
 
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/couples', couplesRouter);
+  app.use('/api/v1/couples/:coupleId/accounts', accountsRouter);
+  app.use('/api/v1/couples/:coupleId/categories', categoriesRouter);
+  app.use('/api/v1/couples/:coupleId/transactions', transactionsRouter);
   app.use('/api/v1/invites', invitesRouter);
 
   app.use((_req, _res, next) => {

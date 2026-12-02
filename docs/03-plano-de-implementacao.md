@@ -37,11 +37,11 @@
 - [x] Telas Web (`/cadastro`, `/login`, `/convite/[token]`, `/app`) integradas à API com refresh automático de sessão.
 - [ ] Confirmação de e-mail / recuperação de senha via Resend (`RF01`/`RF04`), onboarding guiado em 5 passos (`RF08`) e dissolução de vínculo (`RF09`) — *próxima iteração / após contas e transações*.
 
-### Sprint 0.3 — Contas, Categorias e Lançamentos Manuais (`RF13, RF15–RF17, RF26, RN01–RN02, RN06, RN08–RN09`)
-- [ ] Módulo `accounts`: CRUD de contas com privacidade granular (`privada | agregada | compartilhada`) e saldo inicial em centavos.
-- [ ] Módulo `categories`: seed automático de categorias padrão (PT-BR) + CRUD customizado com fallback para "Outros" na exclusão (`RN09`).
-- [ ] Módulo `transactions`: CRUD de receita, despesa e transferência usando **MongoDB Transactions (ACID)** para atualizar saldos com segurança; soft delete (`deletedAt`); filtro rigoroso de privacidade.
-- [ ] UI Mobile-First: modal/drawer de lançamento rápido em **≤ 3 toques** (`RF15`).
+### Sprint 0.3 — Contas, Categorias e Lançamentos Manuais (`RF13, RF15–RF17, RF26, RN01–RN02, RN06, RN08–RN09`) ✅
+- [x] Módulo `accounts`: CRUD de contas com privacidade granular (`privada | agregada | compartilhada`) e saldo inicial/atual em centavos inteiros.
+- [x] Módulo `categories`: seed automático de categorias padrão (PT-BR) + CRUD customizado com reatribuição ACID para "Outros" na exclusão (`RN09`).
+- [x] Módulo `transactions`: criação e estorno de receita, despesa e transferência neutra (`RN02`) usando **MongoDB Transactions (ACID)**; soft delete (`deletedAt`); filtro rigoroso de privacidade (`RN06`).
+- [x] UI Mobile-First em `/app`: resumo mensal (saldo consolidado, receitas, despesas, balanço), gestão de contas, extrato filtrável por mês/escopo e modal de lançamento rápido em **≤ 3 toques** (`RF15`).
 
 ### Sprint 0.4 — Dashboard Base e Validação de F0 (`RF53, RF55, RF58`)
 - [ ] Endpoint agregado de dashboard (saldo consolidado respeitando visibilidade, resumo receitas × despesas do mês, últimas transações).

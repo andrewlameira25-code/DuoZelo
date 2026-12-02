@@ -3,24 +3,37 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  ArrowDownCircle,
+  ArrowLeftRight,
+  ArrowUpCircle,
   Check,
   Copy,
   HeartHandshake,
   Link2,
   Loader2,
   LogOut,
+  Plus,
   Scale,
+  Trash2,
   Users,
+  Wallet,
 } from 'lucide-react';
-import { MODELOS_DIVISAO, type ModeloDivisao } from '@duozelo/shared';
+import { MODELOS_DIVISAO, formatarBRL, type ModeloDivisao } from '@duozelo/shared';
 import {
   apiFetch,
   ApiClientError,
   setAccessToken,
+  type AccountItem,
+  type AccountsResponse,
+  type CategoryItem,
   type CoupleDetails,
   type CoupleSummary,
+  type TransactionItem,
+  type TransactionsResponse,
   type UserSummary,
 } from '@/lib/api';
+import { AccountModal } from '@/components/AccountModal';
+import { TransactionModal } from '@/components/TransactionModal';
 
 const LABELS_MODELOS: Record<ModeloDivisao, string> = {
   junto: 'Tudo junto (100% comum)',
@@ -31,22 +44,67 @@ const LABELS_MODELOS: Record<ModeloDivisao, string> = {
   hibrido: 'Híbrido (essenciais comuns)',
 };
 
+type TabKey = 'extrato' | 'contas' | 'casal';
+
+function getCurrentMonth(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export default function AppDashboardPage() {
   const router = useRouter();
+  const [tab, setTab] = useState<TabKey>('extrato');
   const [user, setUser] = useState<UserSummary | null>(null);
   const [couples, setCouples] = useState<CoupleSummary[]>([]);
   const [activeCouple, setActiveCouple] = useState<CoupleDetails | null>(null);
+
+  const [competencia, setCompetencia] = useState(getCurrentMonth);
+  const [escopoFiltro, setEscopoFiltro] = useState<'todos' | 'comum' | 'individual'>('todos');
+  const [saldoConsolidado, setSaldoConsolidado] = useState(0);
+  const [accounts, setAccounts] = useState<AccountItem[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [resumoMes, setResumoMes] = useState({ receitas: 0, despesas: 0, balanco: 0 });
+  const [transactions, setTransactions] = useState<TransactionItem[]>([]);
+
   const [loading, setLoading] = useState(true);
+  const [showAccountModal, setShowAccountModal] = useState(false);
+  const [showTxModal, setShowTxModal] = useState(false);
   const [savingModel, setSavingModel] = useState(false);
   const [creatingInvite, setCreatingInvite] = useState(false);
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const loadCouple = useCallback(async (coupleId: string) => {
-    const details = await apiFetch<CoupleDetails>(`/api/v1/couples/${coupleId}`);
-    setActiveCouple(details);
-  }, []);
+  const loadFinanceData = useCallback(
+    async (coupleId: string, month: string, escopo: 'todos' | 'comum' | 'individual') => {
+      const qs = new URLSearchParams({ competencia: month });
+      if (escopo !== 'todos') qs.set('escopo', escopo);
+
+      const [accRes, catRes, txRes] = await Promise.all([
+        apiFetch<AccountsResponse>(`/api/v1/couples/${coupleId}/accounts`),
+        apiFetch<{ categorias: CategoryItem[] }>(`/api/v1/couples/${coupleId}/categories`),
+        apiFetch<TransactionsResponse>(
+          `/api/v1/couples/${coupleId}/transactions?${qs.toString()}`,
+        ),
+      ]);
+
+      setSaldoConsolidado(accRes.saldoConsolidado);
+      setAccounts(accRes.contas);
+      setCategories(catRes.categorias);
+      setResumoMes(txRes.resumo);
+      setTransactions(txRes.transacoes);
+    },
+    [],
+  );
+
+  const loadCoupleWorkspace = useCallback(
+    async (coupleId: string, month = competencia, escopo = escopoFiltro) => {
+      const details = await apiFetch<CoupleDetails>(`/api/v1/couples/${coupleId}`);
+      setActiveCouple(details);
+      await loadFinanceData(coupleId, month, escopo);
+    },
+    [competencia, escopoFiltro, loadFinanceData],
+  );
 
   useEffect(() => {
     async function bootstrap() {
@@ -57,7 +115,7 @@ export default function AppDashboardPage() {
         setUser(me.user);
         setCouples(me.couples);
         if (me.couples[0]) {
-          await loadCouple(me.couples[0].coupleId);
+          await loadCoupleWorkspace(me.couples[0].coupleId);
         }
       } catch {
         router.replace('/login');
@@ -66,7 +124,33 @@ export default function AppDashboardPage() {
       }
     }
     void bootstrap();
-  }, [loadCouple, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function handleFilterChange(
+    nextMonth: string,
+    nextEscopo: 'todos' | 'comum' | 'individual',
+  ) {
+    setCompetencia(nextMonth);
+    setEscopoFiltro(nextEscopo);
+    if (activeCouple) {
+      await loadFinanceData(activeCouple.id, nextMonth, nextEscopo);
+    }
+  }
+
+  async function handleDeleteTx(txId: string) {
+    if (!activeCouple) return;
+    setFeedback(null);
+    try {
+      await apiFetch(`/api/v1/couples/${activeCouple.id}/transactions/${txId}`, {
+        method: 'DELETE',
+      });
+      await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
+      setFeedback('Lançamento excluído e saldo estornado com segurança.');
+    } catch (err) {
+      setFeedback(err instanceof ApiClientError ? err.message : 'Erro ao excluir lançamento.');
+    }
+  }
 
   async function handleChangeModelo(modelo: ModeloDivisao) {
     if (!activeCouple) return;
@@ -93,14 +177,10 @@ export default function AppDashboardPage() {
     try {
       const invite = await apiFetch<{ token: string; expiraEm: string }>(
         `/api/v1/couples/${activeCouple.id}/invites`,
-        {
-          method: 'POST',
-          body: JSON.stringify({}),
-        },
+        { method: 'POST', body: JSON.stringify({}) },
       );
-      const url = `${window.location.origin}/convite/${invite.token}`;
-      setInviteLink(url);
-      await loadCouple(activeCouple.id);
+      setInviteLink(`${window.location.origin}/convite/${invite.token}`);
+      await loadCoupleWorkspace(activeCouple.id);
     } catch (err) {
       setFeedback(err instanceof ApiClientError ? err.message : 'Erro ao gerar convite.');
     } finally {
@@ -130,10 +210,12 @@ export default function AppDashboardPage() {
     );
   }
 
+  const usableAccountsCount = accounts.filter((a) => a.podeVerExtrato).length;
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-16">
       <header className="border-b border-sand-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-700 text-white">
               <HeartHandshake className="h-5 w-5" />
@@ -142,30 +224,77 @@ export default function AppDashboardPage() {
               <p className="text-sm font-bold text-slate-900">
                 {activeCouple?.nome || 'DuoZelo'}
               </p>
-              <p className="text-xs text-slate-500">Olá, {user?.nome}</p>
+              <p className="text-xs text-slate-500">
+                Olá, {user?.nome} · {activeCouple?.modoSolo ? 'Modo Solo' : 'Casal Vinculado'}
+              </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sair
-          </button>
+          <div className="flex items-center gap-2">
+            {usableAccountsCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => setShowTxModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-brand-800"
+              >
+                <Plus className="h-4 w-4" />
+                Lançar
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowAccountModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-brand-800"
+              >
+                <Plus className="h-4 w-4" />
+                Criar 1ª conta
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              title="Sair"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         </div>
+
+        <nav className="mx-auto flex max-w-5xl gap-1 px-4 sm:px-6">
+          {(
+            [
+              { key: 'extrato', label: 'Visão Geral & Extrato' },
+              { key: 'contas', label: `Contas (${accounts.length})` },
+              { key: 'casal', label: 'Casal & Acordo' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setTab(item.key)}
+              className={`border-b-2 px-3 py-2.5 text-xs font-semibold transition ${
+                tab === item.key
+                  ? 'border-brand-700 text-brand-800'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
         {couples.length > 1 && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500">Seus espaços:</span>
+            <span className="text-xs font-semibold text-slate-500">Espaço ativo:</span>
             {couples.map((c) => (
               <button
                 key={c.coupleId}
                 type="button"
-                onClick={() => void loadCouple(c.coupleId)}
+                onClick={() => void loadCoupleWorkspace(c.coupleId)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                   activeCouple?.id === c.coupleId
                     ? 'bg-brand-700 text-white'
@@ -184,9 +313,212 @@ export default function AppDashboardPage() {
           </div>
         )}
 
-        {activeCouple && (
+        {tab === 'extrato' && (
+          <div className="space-y-6">
+            <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-2xl border border-sand-200 bg-white p-4 shadow-xs">
+                <p className="text-xs font-medium text-slate-500">Saldo Consolidado</p>
+                <p className="mt-1 text-xl font-extrabold text-slate-900">
+                  {formatarBRL(saldoConsolidado)}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-sand-200 bg-white p-4 shadow-xs">
+                <p className="text-xs font-medium text-slate-500">Receitas ({competencia})</p>
+                <p className="mt-1 text-xl font-extrabold text-brand-700">
+                  {formatarBRL(resumoMes.receitas)}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-sand-200 bg-white p-4 shadow-xs">
+                <p className="text-xs font-medium text-slate-500">Despesas ({competencia})</p>
+                <p className="mt-1 text-xl font-extrabold text-rose-600">
+                  {formatarBRL(resumoMes.despesas)}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-sand-200 bg-white p-4 shadow-xs">
+                <p className="text-xs font-medium text-slate-500">Balanço do Mês</p>
+                <p
+                  className={`mt-1 text-xl font-extrabold ${
+                    resumoMes.balanco >= 0 ? 'text-brand-700' : 'text-rose-600'
+                  }`}
+                >
+                  {formatarBRL(resumoMes.balanco)}
+                </p>
+              </div>
+            </section>
+
+            {accounts.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-brand-200 bg-white p-8 text-center">
+                <Wallet className="mx-auto h-9 w-9 text-brand-700" />
+                <h2 className="mt-3 text-base font-bold text-slate-900">
+                  Comece criando sua primeira conta
+                </h2>
+                <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">
+                  Você escolhe se ela é compartilhada, saldo agregado ou privada — e já
+                  libera o lançamento em até 3 toques.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowAccountModal(true)}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-brand-800"
+                >
+                  <Plus className="h-4 w-4" />
+                  Criar 1ª conta agora
+                </button>
+              </div>
+            ) : (
+              <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-sm font-bold text-slate-900">Extrato do Mês</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="month"
+                      value={competencia}
+                      onChange={(e) => void handleFilterChange(e.target.value, escopoFiltro)}
+                      className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                    />
+                    <div className="flex rounded-lg bg-sand-100 p-0.5 text-xs">
+                      {(['todos', 'comum', 'individual'] as const).map((esc) => (
+                        <button
+                          key={esc}
+                          type="button"
+                          onClick={() => void handleFilterChange(competencia, esc)}
+                          className={`rounded-md px-2.5 py-1 font-medium capitalize ${
+                            escopoFiltro === esc
+                              ? 'bg-white text-slate-900 shadow-2xs'
+                              : 'text-slate-600'
+                          }`}
+                        >
+                          {esc}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {transactions.length === 0 ? (
+                  <p className="py-10 text-center text-xs text-slate-500">
+                    Nenhum lançamento encontrado em {competencia}. Clique em{' '}
+                    <strong>+ Lançar</strong> para registrar o primeiro.
+                  </p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-sand-100">
+                    {transactions.map((tx) => (
+                      <li
+                        key={tx.id}
+                        className="flex items-center justify-between gap-3 py-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          {tx.tipo === 'receita' ? (
+                            <ArrowUpCircle className="h-5 w-5 shrink-0 text-brand-600" />
+                          ) : tx.tipo === 'despesa' ? (
+                            <ArrowDownCircle className="h-5 w-5 shrink-0 text-rose-500" />
+                          ) : (
+                            <ArrowLeftRight className="h-5 w-5 shrink-0 text-slate-500" />
+                          )}
+                          <div>
+                            <p className="text-sm font-semibold text-slate-900">
+                              {tx.descricao || tx.categoria?.nome || tx.tipo}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {new Date(tx.data).toLocaleDateString('pt-BR', {
+                                timeZone: 'UTC',
+                              })}
+                              {tx.conta ? ` · ${tx.conta.nome}` : ''}
+                              {tx.contaDestino ? ` → ${tx.contaDestino.nome}` : ''}
+                              {tx.categoria ? ` · ${tx.categoria.nome}` : ''}
+                              {tx.autor ? ` · por ${tx.autor.nome}` : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <p
+                              className={`text-sm font-bold ${
+                                tx.tipo === 'receita'
+                                  ? 'text-brand-700'
+                                  : tx.tipo === 'despesa'
+                                    ? 'text-rose-600'
+                                    : 'text-slate-700'
+                              }`}
+                            >
+                              {tx.tipo === 'despesa' ? '- ' : tx.tipo === 'receita' ? '+ ' : ''}
+                              {formatarBRL(tx.valor)}
+                            </p>
+                            <span className="text-[10px] font-semibold uppercase text-slate-400">
+                              {tx.escopo}
+                            </span>
+                          </div>
+
+                          {tx.podeExcluir && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteTx(tx.id)}
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              title="Excluir e estornar saldo"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+          </div>
+        )}
+
+        {tab === 'contas' && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">Contas do Espaço</h2>
+              <button
+                type="button"
+                onClick={() => setShowAccountModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-800"
+              >
+                <Plus className="h-4 w-4" />
+                Nova conta
+              </button>
+            </div>
+
+            {accounts.length === 0 ? (
+              <p className="rounded-2xl border border-sand-200 bg-white p-6 text-center text-xs text-slate-500">
+                Nenhuma conta cadastrada ainda.
+              </p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {accounts.map((acc) => (
+                  <div
+                    key={acc.id}
+                    className="rounded-2xl border border-sand-200 bg-white p-4 shadow-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-slate-900">{acc.nome}</p>
+                        <p className="text-xs capitalize text-slate-500">
+                          {acc.tipo} · {acc.donoNome}
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-sand-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+                        {acc.visibilidade}
+                      </span>
+                    </div>
+                    <p className="mt-4 text-lg font-extrabold text-slate-900">
+                      {formatarBRL(acc.saldoAtual)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === 'casal' && activeCouple && (
           <div className="grid gap-6 md:grid-cols-2">
-            <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-sm">
+            <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-brand-700" />
@@ -256,7 +588,7 @@ export default function AppDashboardPage() {
               )}
             </section>
 
-            <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-sm">
+            <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
               <div className="flex items-center gap-2">
                 <Scale className="h-4 w-4 text-brand-700" />
                 <h2 className="text-sm font-bold text-slate-900">Modelo de Divisão</h2>
@@ -290,6 +622,30 @@ export default function AppDashboardPage() {
           </div>
         )}
       </main>
+
+      {showAccountModal && activeCouple && (
+        <AccountModal
+          coupleId={activeCouple.id}
+          onClose={() => setShowAccountModal(false)}
+          onCreated={async () => {
+            await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
+            setFeedback('Conta criada com sucesso.');
+          }}
+        />
+      )}
+
+      {showTxModal && activeCouple && (
+        <TransactionModal
+          coupleId={activeCouple.id}
+          accounts={accounts}
+          categories={categories}
+          onClose={() => setShowTxModal(false)}
+          onCreated={async () => {
+            await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
+            setFeedback('Lançamento registrado e saldo atualizado.');
+          }}
+        />
+      )}
     </div>
   );
 }
