@@ -31,7 +31,9 @@ Por padrão, o Atlas libera apenas o IP local da sua máquina. Como o Render uti
 
 ## 2. Render (`apps/api` — Backend Node.js)
 
-### Configuração do Web Service
+### Configuração do Web Service (Live ✅)
+- **URL de Produção:** `https://duozelo.onrender.com`
+- **Health Check:** `https://duozelo.onrender.com/health`
 - **Repository:** `andrewlameira25-code/DuoZelo`
 - **Branch:** `main`
 - **Root Directory:** *(raiz do monorepo — ou configurado via `render.yaml`)*
@@ -59,4 +61,4 @@ Por padrão, o Atlas libera apenas o IP local da sua máquina. Como o Render uti
 - **Repository:** `andrewlameira25-code/DuoZelo`
 - **Framework Preset:** Next.js
 - **Root Directory:** `apps/web`
-- **Variável de ambiente:** `NEXT_PUBLIC_API_URL=https://<seu-servico>.onrender.com`
+- **Variável de ambiente:** `NEXT_PUBLIC_API_URL=https://duozelo.onrender.com`
