@@ -36,8 +36,8 @@ Por padrão, o Atlas libera apenas o IP local da sua máquina. Como o Render uti
 - **Branch:** `main`
 - **Root Directory:** *(raiz do monorepo — ou configurado via `render.yaml`)*
 - **Runtime:** Node (versão 20+)
-- **Build Command:** `npm ci && npm run build --workspace=@duozelo/shared && npm run build --workspace=@duozelo/api`
-- **Start Command:** `npm run start --workspace=@duozelo/api`
+- **Build Command:** `npm ci --include=dev && npm run build`
+- **Start Command:** `npm run start:api`
 - **Health Check Path:** `/health`
 
 ### Variáveis de Ambiente no Render
