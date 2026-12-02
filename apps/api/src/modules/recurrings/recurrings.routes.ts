@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createRecurringSchema } from '@duozelo/shared';
+import { createRecurringSchema, updateRecurringSchema } from '@duozelo/shared';
 import { authGuard } from '../../middlewares/authGuard.js';
 import { tenantGuard } from '../../middlewares/tenantGuard.js';
 import { validate } from '../../middlewares/validate.js';
@@ -8,6 +8,7 @@ import {
   deleteRecurring,
   listRecurrings,
   processRecurringsForMonth,
+  updateRecurring,
 } from './recurrings.service.js';
 
 export const recurringsRouter = Router({ mergeParams: true });
@@ -33,6 +34,16 @@ recurringsRouter.post('/process', async (req, res) => {
   });
   res.json(result);
 });
+
+recurringsRouter.patch(
+  '/:recurringId',
+  validate(updateRecurringSchema),
+  async (req, res) => {
+    const recId = typeof req.params.recurringId === 'string' ? req.params.recurringId : '';
+    const updated = await updateRecurring(req.coupleId!, recId, req.body);
+    res.json(updated);
+  },
+);
 
 recurringsRouter.delete('/:recurringId', async (req, res) => {
   const recId = typeof req.params.recurringId === 'string' ? req.params.recurringId : '';

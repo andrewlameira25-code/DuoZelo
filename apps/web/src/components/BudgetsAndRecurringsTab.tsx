@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { CalendarClock, Loader2, PieChart, Play, Plus, Trash2 } from 'lucide-react';
+import { CalendarClock, Loader2, Pencil, PieChart, Play, Plus, Trash2, X } from 'lucide-react';
 import { formatarBRL, reaisParaCentavos } from '@duozelo/shared';
 import {
   apiFetch,
@@ -45,6 +45,7 @@ export function BudgetsAndRecurringsTab({
   const [tetoStr, setTetoStr] = useState('');
   const [savingBudget, setSavingBudget] = useState(false);
 
+  const [editingRecId, setEditingRecId] = useState<string | null>(null);
   const [recDesc, setRecDesc] = useState('');
   const [recTipo, setRecTipo] = useState<'despesa' | 'receita'>('despesa');
   const [recValorStr, setRecValorStr] = useState('');
@@ -54,6 +55,26 @@ export function BudgetsAndRecurringsTab({
   const [savingRec, setSavingRec] = useState(false);
   const [processingRec, setProcessingRec] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+
+  function startEditRecurring(r: RecurringItem) {
+    setEditingRecId(r.id);
+    setRecDesc(r.descricao);
+    setRecTipo(r.tipo);
+    setRecValorStr((r.valor / 100).toFixed(2).replace('.', ','));
+    setRecDia(String(r.dia));
+    if (r.contaId) setRecContaId(r.contaId);
+    setRecCatId(r.categoriaId ?? '');
+    setMsg(null);
+  }
+
+  function cancelEditRecurring() {
+    setEditingRecId(null);
+    setRecDesc('');
+    setRecTipo('despesa');
+    setRecValorStr('');
+    setRecDia('5');
+    setRecCatId('');
+  }
 
   async function handleSaveBudget(e: FormEvent) {
     e.preventDefault();
@@ -85,31 +106,47 @@ export function BudgetsAndRecurringsTab({
     await onRefresh();
   }
 
-  async function handleCreateRecurring(e: FormEvent) {
+  async function handleSaveRecurring(e: FormEvent) {
     e.preventDefault();
     const val = Number(recValorStr.replace(/\./g, '').replace(',', '.'));
     if (!Number.isFinite(val) || val <= 0 || !recContaId) return;
     setSavingRec(true);
     setMsg(null);
     try {
-      await apiFetch(`/api/v1/couples/${coupleId}/recurrings`, {
-        method: 'POST',
-        body: JSON.stringify({
-          descricao: recDesc,
-          tipo: recTipo,
-          escopo: 'comum',
-          valor: reaisParaCentavos(val),
-          contaId: recContaId,
-          ...(recCatId ? { categoriaId: recCatId } : {}),
-          dia: Number(recDia) || 5,
-        }),
-      });
-      setRecDesc('');
-      setRecValorStr('');
-      await onRefresh();
-      setMsg('Recorrência cadastrada com sucesso.');
+      if (editingRecId) {
+        await apiFetch(`/api/v1/couples/${coupleId}/recurrings/${editingRecId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            descricao: recDesc,
+            tipo: recTipo,
+            valor: reaisParaCentavos(val),
+            contaId: recContaId,
+            categoriaId: recCatId || null,
+            dia: Number(recDia) || 5,
+          }),
+        });
+        cancelEditRecurring();
+        await onRefresh();
+        setMsg('Conta fixa atualizada com sucesso.');
+      } else {
+        await apiFetch(`/api/v1/couples/${coupleId}/recurrings`, {
+          method: 'POST',
+          body: JSON.stringify({
+            descricao: recDesc,
+            tipo: recTipo,
+            escopo: 'comum',
+            valor: reaisParaCentavos(val),
+            contaId: recContaId,
+            ...(recCatId ? { categoriaId: recCatId } : {}),
+            dia: Number(recDia) || 5,
+          }),
+        });
+        cancelEditRecurring();
+        await onRefresh();
+        setMsg('Recorrência cadastrada com sucesso.');
+      }
     } catch (err) {
-      setMsg(err instanceof ApiClientError ? err.message : 'Erro ao cadastrar recorrência.');
+      setMsg(err instanceof ApiClientError ? err.message : 'Erro ao salvar recorrência.');
     } finally {
       setSavingRec(false);
     }
@@ -214,8 +251,20 @@ export function BudgetsAndRecurringsTab({
                       </span>
                       <button
                         type="button"
+                        onClick={() => {
+                          setCatId(b.categoriaId);
+                          setTetoStr((b.teto / 100).toFixed(2).replace('.', ','));
+                        }}
+                        className="text-slate-400 hover:text-brand-700"
+                        title="Editar teto"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => void handleDeleteBudget(b.id)}
                         className="text-slate-400 hover:text-rose-600"
+                        title="Excluir orçamento"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -263,7 +312,7 @@ export function BudgetsAndRecurringsTab({
           </div>
 
           {usableAccounts.length > 0 ? (
-            <form onSubmit={handleCreateRecurring} className="mt-4 space-y-2.5">
+            <form onSubmit={handleSaveRecurring} className="mt-4 space-y-2.5">
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
@@ -326,13 +375,23 @@ export function BudgetsAndRecurringsTab({
                     </option>
                   ))}
                 </select>
+                {editingRecId && (
+                  <button
+                    type="button"
+                    onClick={cancelEditRecurring}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    title="Cancelar edição"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 <button
                   type="submit"
                   disabled={savingRec}
                   className="inline-flex items-center gap-1 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Salvar fixa
+                  {editingRecId ? 'Atualizar fixa' : 'Salvar fixa'}
                 </button>
               </div>
             </form>
@@ -365,8 +424,17 @@ export function BudgetsAndRecurringsTab({
                     </span>
                     <button
                       type="button"
+                      onClick={() => startEditRecurring(r)}
+                      className="text-slate-400 hover:text-brand-700"
+                      title="Editar conta fixa"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => void handleDeleteRecurring(r.id)}
                       className="text-slate-400 hover:text-rose-600"
+                      title="Excluir conta fixa"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import type { CreateRecurringInput } from '@duozelo/shared';
+import type { CreateRecurringInput, UpdateRecurringInput } from '@duozelo/shared';
 import { AppError } from '../../utils/appError.js';
 import { RecurringModel } from './recurring.model.js';
 import { AccountModel } from '../accounts/account.model.js';
@@ -32,7 +32,9 @@ export async function listRecurrings(coupleId: string) {
     valor: r.valor,
     dia: r.dia,
     ultimaCompetenciaGerada: r.ultimaCompetenciaGerada ?? null,
+    contaId: r.contaId?._id?.toString() ?? null,
     contaNome: r.contaId?.nome ?? null,
+    categoriaId: r.categoriaId?._id?.toString() ?? null,
     categoriaNome: r.categoriaId?.nome ?? null,
   }));
 }
@@ -64,6 +66,59 @@ export async function createRecurring(
   });
 
   return { id: created._id.toString() };
+}
+
+export async function updateRecurring(
+  coupleId: string,
+  recurringId: string,
+  input: UpdateRecurringInput,
+) {
+  if (!mongoose.isValidObjectId(recurringId)) {
+    throw new AppError('ID inválido', 400, 'INVALID_RECURRING_ID');
+  }
+
+  const $set: Record<string, unknown> = {};
+  const $unset: Record<string, 1> = {};
+
+  if (input.descricao !== undefined) $set.descricao = input.descricao;
+  if (input.tipo !== undefined) $set.tipo = input.tipo;
+  if (input.escopo !== undefined) $set.escopo = input.escopo;
+  if (input.valor !== undefined) $set.valor = input.valor;
+  if (input.dia !== undefined) $set.dia = input.dia;
+  if (input.contaId !== undefined) {
+    if (!mongoose.isValidObjectId(input.contaId)) {
+      throw new AppError('Conta inválida', 400, 'INVALID_ACCOUNT_ID');
+    }
+    const conta = await AccountModel.findOne({ _id: input.contaId, coupleId, ativa: true }).lean();
+    if (!conta) {
+      throw new AppError('Conta não encontrada', 404, 'ACCOUNT_NOT_FOUND');
+    }
+    $set.contaId = input.contaId;
+  }
+  if (input.categoriaId === null) {
+    $unset.categoriaId = 1;
+  } else if (input.categoriaId !== undefined) {
+    if (!mongoose.isValidObjectId(input.categoriaId)) {
+      throw new AppError('Categoria inválida', 400, 'INVALID_CATEGORY_ID');
+    }
+    $set.categoriaId = input.categoriaId;
+  }
+
+  const updateOp: Record<string, unknown> = {};
+  if (Object.keys($set).length > 0) updateOp.$set = $set;
+  if (Object.keys($unset).length > 0) updateOp.$unset = $unset;
+
+  const updated = await RecurringModel.findOneAndUpdate(
+    { _id: recurringId, coupleId, ativa: true },
+    updateOp,
+    { new: true },
+  );
+
+  if (!updated) {
+    throw new AppError('Recorrência não encontrada', 404, 'RECURRING_NOT_FOUND');
+  }
+
+  return { id: updated._id.toString() };
 }
 
 export async function deleteRecurring(coupleId: string, recurringId: string) {

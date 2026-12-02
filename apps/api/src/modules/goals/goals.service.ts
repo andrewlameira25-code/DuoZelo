@@ -1,5 +1,9 @@
 import mongoose from 'mongoose';
-import type { CreateContributionInput, CreateGoalInput } from '@duozelo/shared';
+import type {
+  CreateContributionInput,
+  CreateGoalInput,
+  UpdateGoalInput,
+} from '@duozelo/shared';
 import { AppError } from '../../utils/appError.js';
 import { GoalModel } from './goal.model.js';
 import { ContributionModel } from './contribution.model.js';
@@ -169,6 +173,54 @@ export async function addContribution(
   });
 
   return { id: created._id.toString(), totalAcumulado, bateuMetaAgora };
+}
+
+export async function updateGoal(
+  coupleId: string,
+  goalId: string,
+  userId: string,
+  input: UpdateGoalInput,
+  meta: { ip?: string; ua?: string },
+) {
+  if (!mongoose.isValidObjectId(goalId)) {
+    throw new AppError('Meta inválida', 400, 'INVALID_GOAL_ID');
+  }
+
+  const goal = await GoalModel.findOne({ _id: goalId, coupleId, status: { $ne: 'cancelada' } });
+  if (!goal) {
+    throw new AppError('Meta não encontrada', 404, 'GOAL_NOT_FOUND');
+  }
+
+  if (input.nome !== undefined) goal.nome = input.nome;
+  if (input.valorAlvo !== undefined) goal.valorAlvo = input.valorAlvo;
+  if (input.prioridade !== undefined) goal.prioridade = input.prioridade;
+  if (input.prazo === null || input.prazo === '') {
+    goal.prazo = undefined;
+  } else if (input.prazo !== undefined) {
+    goal.prazo = new Date(input.prazo);
+  }
+
+  const agg = await ContributionModel.aggregate<{ total: number }>([
+    { $match: { coupleId: new mongoose.Types.ObjectId(coupleId), goalId: goal._id } },
+    { $group: { _id: null, total: { $sum: '$valor' } } },
+  ]);
+  const totalAcumulado = agg[0]?.total ?? 0;
+  goal.status = totalAcumulado >= goal.valorAlvo ? 'concluida' : 'ativa';
+
+  await goal.save();
+
+  await recordAudit({
+    coupleId,
+    userId,
+    entidade: 'Goal',
+    entidadeId: goalId,
+    acao: 'update',
+    diff: input as Record<string, unknown>,
+    ip: meta.ip,
+    ua: meta.ua,
+  });
+
+  return { id: goal._id.toString() };
 }
 
 export async function deleteGoal(coupleId: string, goalId: string) {

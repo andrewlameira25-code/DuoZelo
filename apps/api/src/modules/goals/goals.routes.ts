@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createContributionSchema, createGoalSchema } from '@duozelo/shared';
+import { createContributionSchema, createGoalSchema, updateGoalSchema } from '@duozelo/shared';
 import { authGuard } from '../../middlewares/authGuard.js';
 import { tenantGuard } from '../../middlewares/tenantGuard.js';
 import { validate } from '../../middlewares/validate.js';
@@ -8,6 +8,7 @@ import {
   createGoal,
   deleteGoal,
   listGoals,
+  updateGoal,
 } from './goals.service.js';
 
 export const goalsRouter = Router({ mergeParams: true });
@@ -39,6 +40,15 @@ goalsRouter.post(
     res.status(201).json(result);
   },
 );
+
+goalsRouter.patch('/:goalId', validate(updateGoalSchema), async (req, res) => {
+  const goalId = typeof req.params.goalId === 'string' ? req.params.goalId : '';
+  const updated = await updateGoal(req.coupleId!, goalId, req.user!.id, req.body, {
+    ip: req.ip,
+    ua: req.headers['user-agent'],
+  });
+  res.json(updated);
+});
 
 goalsRouter.delete('/:goalId', async (req, res) => {
   const goalId = typeof req.params.goalId === 'string' ? req.params.goalId : '';

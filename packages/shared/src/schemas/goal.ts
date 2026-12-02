@@ -9,6 +9,15 @@ export const createGoalSchema = z.object({
 
 export type CreateGoalInput = z.infer<typeof createGoalSchema>;
 
+export const updateGoalSchema = z.object({
+  nome: z.string().trim().min(2).max(80).optional(),
+  valorAlvo: z.number().int().positive().optional(),
+  prazo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional().or(z.literal('')),
+  prioridade: z.number().int().min(1).max(5).optional(),
+});
+
+export type UpdateGoalInput = z.infer<typeof updateGoalSchema>;
+
 export const createContributionSchema = z.object({
   valor: z.number().int().positive('Aporte deve ser maior que zero'),
   data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),

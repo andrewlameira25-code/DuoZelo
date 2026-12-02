@@ -12,3 +12,15 @@ export const createRecurringSchema = z.object({
 });
 
 export type CreateRecurringInput = z.infer<typeof createRecurringSchema>;
+
+export const updateRecurringSchema = z.object({
+  descricao: z.string().trim().min(2).max(100).optional(),
+  tipo: z.enum(['receita', 'despesa']).optional(),
+  escopo: z.enum(ESCOPOS_TRANSACAO).optional(),
+  valor: z.number().int().positive().optional(),
+  contaId: z.string().min(1).optional(),
+  categoriaId: z.string().min(1).nullable().optional(),
+  dia: z.number().int().min(1).max(28).optional(),
+});
+
+export type UpdateRecurringInput = z.infer<typeof updateRecurringSchema>;

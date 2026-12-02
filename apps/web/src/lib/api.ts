@@ -281,7 +281,9 @@ export interface RecurringItem {
   valor: number;
   dia: number;
   ultimaCompetenciaGerada: string | null;
+  contaId: string | null;
   contaNome: string | null;
+  categoriaId: string | null;
   categoriaNome: string | null;
 }
 

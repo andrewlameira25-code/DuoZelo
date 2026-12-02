@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { PartyPopper, PiggyBank, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
+import { PartyPopper, Pencil, PiggyBank, Plus, Sparkles, Target, Trash2, X } from 'lucide-react';
 import { formatarBRL, reaisParaCentavos } from '@duozelo/shared';
 import { apiFetch, ApiClientError, type GoalItem } from '@/lib/api';
 
@@ -29,6 +29,7 @@ function formatarMeses(n: number): string {
 }
 
 export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
+  const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
   const [nome, setNome] = useState('');
   const [alvoStr, setAlvoStr] = useState('');
   const [prazo, setPrazo] = useState('');
@@ -39,28 +40,55 @@ export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
   const [simExtras, setSimExtras] = useState<Record<string, number>>({});
   const [msg, setMsg] = useState<string | null>(null);
 
-  async function handleCreateGoal(e: FormEvent) {
+  function startEditGoal(g: GoalItem) {
+    setEditingGoalId(g.id);
+    setNome(g.nome);
+    setAlvoStr((g.valorAlvo / 100).toFixed(2).replace('.', ','));
+    setPrazo(g.prazo ?? '');
+    setMsg(null);
+  }
+
+  function cancelEditGoal() {
+    setEditingGoalId(null);
+    setNome('');
+    setAlvoStr('');
+    setPrazo('');
+  }
+
+  async function handleSaveGoal(e: FormEvent) {
     e.preventDefault();
     const val = Number(alvoStr.replace(/\./g, '').replace(',', '.'));
     if (!Number.isFinite(val) || val <= 0) return;
     setCreating(true);
     setMsg(null);
     try {
-      await apiFetch(`/api/v1/couples/${coupleId}/goals`, {
-        method: 'POST',
-        body: JSON.stringify({
-          nome,
-          valorAlvo: reaisParaCentavos(val),
-          prazo: prazo || undefined,
-        }),
-      });
-      setNome('');
-      setAlvoStr('');
-      setPrazo('');
-      await onRefresh();
-      setMsg('Meta criada! Comecem a registrar os aportes juntos.');
+      if (editingGoalId) {
+        await apiFetch(`/api/v1/couples/${coupleId}/goals/${editingGoalId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            nome,
+            valorAlvo: reaisParaCentavos(val),
+            prazo: prazo || null,
+          }),
+        });
+        cancelEditGoal();
+        await onRefresh();
+        setMsg('Meta atualizada com sucesso (aportes preservados).');
+      } else {
+        await apiFetch(`/api/v1/couples/${coupleId}/goals`, {
+          method: 'POST',
+          body: JSON.stringify({
+            nome,
+            valorAlvo: reaisParaCentavos(val),
+            prazo: prazo || undefined,
+          }),
+        });
+        cancelEditGoal();
+        await onRefresh();
+        setMsg('Meta criada! Comecem a registrar os aportes juntos.');
+      }
     } catch (err) {
-      setMsg(err instanceof ApiClientError ? err.message : 'Erro ao criar meta.');
+      setMsg(err instanceof ApiClientError ? err.message : 'Erro ao salvar meta.');
     } finally {
       setCreating(false);
     }
@@ -126,7 +154,7 @@ export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
           ))}
         </div>
 
-        <form onSubmit={handleCreateGoal} className="mt-4 grid gap-2 sm:grid-cols-4">
+        <form onSubmit={handleSaveGoal} className="mt-4 grid gap-2 sm:grid-cols-4">
           <input
             type="text"
             required
@@ -151,13 +179,23 @@ export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
               onChange={(e) => setPrazo(e.target.value)}
               className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs outline-none focus:border-brand-600"
             />
+            {editingGoalId && (
+              <button
+                type="button"
+                onClick={cancelEditGoal}
+                className="inline-flex shrink-0 items-center rounded-xl border border-slate-200 px-2.5 py-2 text-xs text-slate-600 hover:bg-slate-50"
+                title="Cancelar edição"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
             <button
               type="submit"
               disabled={creating}
               className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
             >
               <Plus className="h-3.5 w-3.5" />
-              Criar
+              {editingGoalId ? 'Salvar' : 'Criar'}
             </button>
           </div>
         </form>
@@ -199,13 +237,24 @@ export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
                       {formatarBRL(g.totalAcumulado)} de {formatarBRL(g.valorAlvo)} ({g.percentual}%)
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteGoal(g.id)}
-                    className="text-slate-400 hover:text-rose-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startEditGoal(g)}
+                      className="text-slate-400 hover:text-brand-700"
+                      title="Editar meta"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteGoal(g.id)}
+                      className="text-slate-400 hover:text-rose-600"
+                      title="Excluir meta"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-sand-100">
