@@ -57,16 +57,15 @@ Por padrão, o Atlas libera apenas o IP local da sua máquina. Como o Render uti
 
 ## 3. Vercel (`apps/web` — Frontend Next.js — Tier Hobby Free R$ 0)
 
-### Configuração do Projeto
+### Configuração do Projeto (Live ✅)
+- **URL de Produção:** `https://duo-zelo.vercel.app`
 - **Repository:** `andrewlameira25-code/DuoZelo`
 - **Framework Preset:** Next.js
 - **Root Directory:** `apps/web`
 - **Build Command:** *(padrão `npm run build` — o `prebuild` compila `@duozelo/shared` automaticamente)*
 - **Variável de ambiente:** `NEXT_PUBLIC_API_URL=https://duozelo.onrender.com`
 
-### Passo pós-deploy (CORS no Render)
-Assim que a Vercel gerar a URL (ex.: `https://duo-zelo.vercel.app`), atualize no Render → **Environment**:
+### CORS Configurado no Render ✅
 ```text
 CORS_ORIGIN=http://localhost:3000,https://duo-zelo.vercel.app
 ```
-Isso autoriza o navegador do usuário na Vercel a consumir a API no Render com cookies seguros.

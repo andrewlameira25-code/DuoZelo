@@ -7,6 +7,8 @@ import { getDatabaseHealth } from './config/database.js';
 import { apiRateLimiter } from './middlewares/rateLimit.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { AppError } from './utils/appError.js';
+import { authRouter } from './modules/auth/auth.routes.js';
+import { couplesRouter, invitesRouter } from './modules/couples/couples.routes.js';
 
 export function createApp() {
   const app = express();
@@ -44,10 +46,14 @@ export function createApp() {
   app.get('/api/v1', (_req, res) => {
     res.json({
       nome: 'DuoZelo API',
-      versao: '0.1.0',
+      versao: '0.2.0',
       status: 'operacional',
     });
   });
+
+  app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/couples', couplesRouter);
+  app.use('/api/v1/invites', invitesRouter);
 
   app.use((_req, _res, next) => {
     next(new AppError('Rota não encontrada', 404, 'NOT_FOUND'));

@@ -31,10 +31,11 @@
 - [x] Implementar boilerplate `apps/web` (Next.js 15 App Router + Tailwind CSS + PWA Manifest) consumindo `/health` da API em tempo real, pronto para deploy na **Vercel**.
 
 ### Sprint 0.2 — Autenticação, Perfil e Vínculo do Casal (`RF01, RF04–RF10`)
-- [ ] Módulo `auth`: cadastro com hash bcrypt/Argon2id, confirmação de e-mail (Resend), login, JWT (15m) + refresh rotativo (`httpOnly`), logout e recuperação de senha.
-- [ ] Módulo `couples`: criação automática de espaço solo no cadastro (`RF10`), convite por link/token único válido por 7 dias (`RF06`), tela de aceite com resumo de privacidade (`RF07`) e dissolução de vínculo (`RF09`).
-- [ ] Implementar `tenantGuard` e trilha de `audit` para eventos críticos (`login`, `create`, `update`, `delete`).
-- [ ] Fluxo de Onboarding em 5 passos no frontend (`RF08`).
+- [x] Módulo `auth`: cadastro com hash bcrypt (custo 12), login, JWT (15m) + refresh rotativo (`httpOnly` com detecção de reuso), logout e `/me`.
+- [x] Módulo `couples`: criação automática de espaço solo no cadastro (`RF10`) em transação ACID, convite por link/token único válido por 7 dias (`RF06`), tela de aceite com resumo de privacidade (`RF07`) e alteração do modelo de divisão (`RN05`).
+- [x] `tenantGuard` e trilha de `audit` imutável (`capped`) para eventos críticos (`login`, `create`, `update`, `invite_accept`).
+- [x] Telas Web (`/cadastro`, `/login`, `/convite/[token]`, `/app`) integradas à API com refresh automático de sessão.
+- [ ] Confirmação de e-mail / recuperação de senha via Resend (`RF01`/`RF04`), onboarding guiado em 5 passos (`RF08`) e dissolução de vínculo (`RF09`) — *próxima iteração / após contas e transações*.
 
 ### Sprint 0.3 — Contas, Categorias e Lançamentos Manuais (`RF13, RF15–RF17, RF26, RN01–RN02, RN06, RN08–RN09`)
 - [ ] Módulo `accounts`: CRUD de contas com privacidade granular (`privada | agregada | compartilhada`) e saldo inicial em centavos.

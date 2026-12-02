@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { HeartHandshake, Scale, ShieldCheck, Sparkles } from 'lucide-react';
 import { MODELOS_DIVISAO, VISIBILIDADES, formatarBRL } from '@duozelo/shared';
 import { ApiStatusCard } from '@/components/ApiStatusCard';
@@ -38,9 +39,20 @@ export default function HomePage() {
             </div>
           </div>
 
-          <span className="hidden text-xs font-medium text-slate-500 sm:inline">
-            Gestão Financeira Casal-First
-          </span>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/login"
+              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-sand-100"
+            >
+              Entrar
+            </Link>
+            <Link
+              href="/cadastro"
+              className="rounded-lg bg-brand-700 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-800"
+            >
+              Criar conta
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -48,7 +60,7 @@ export default function HomePage() {
         <section className="space-y-4">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800">
             <Sparkles className="h-3.5 w-3.5" />
-            Sprint 0.1 — Fundação em Produção
+            Sprint 0.2 — Contas, Modo Solo e Vínculo do Casal
           </div>
 
           <h1 className="max-w-3xl text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
@@ -61,6 +73,21 @@ export default function HomePage() {
             consulta prévia a partir de {exemploTeto}) e linguagem neutra no modo sem
             briga.
           </p>
+
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Link
+              href="/cadastro"
+              className="rounded-xl bg-brand-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-800"
+            >
+              Começar grátis agora
+            </Link>
+            <Link
+              href="/login"
+              className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-sand-100"
+            >
+              Já tenho conta
+            </Link>
+          </div>
         </section>
 
         <section aria-label="Status da infraestrutura">
