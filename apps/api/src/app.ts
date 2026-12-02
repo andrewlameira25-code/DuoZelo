@@ -12,6 +12,11 @@ import { couplesRouter, invitesRouter } from './modules/couples/couples.routes.j
 import { accountsRouter } from './modules/accounts/accounts.routes.js';
 import { categoriesRouter } from './modules/categories/categories.routes.js';
 import { transactionsRouter } from './modules/transactions/transactions.routes.js';
+import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
+import { settlementsRouter } from './modules/settlements/settlements.routes.js';
+import { budgetsRouter } from './modules/budgets/budgets.routes.js';
+import { recurringsRouter } from './modules/recurrings/recurrings.routes.js';
+import { goalsRouter } from './modules/goals/goals.routes.js';
 
 export function createApp() {
   const app = express();
@@ -49,7 +54,7 @@ export function createApp() {
   app.get('/api/v1', (_req, res) => {
     res.json({
       nome: 'DuoZelo API',
-      versao: '0.3.0',
+      versao: '1.0.0-phase1',
       status: 'operacional',
     });
   });
@@ -59,6 +64,11 @@ export function createApp() {
   app.use('/api/v1/couples/:coupleId/accounts', accountsRouter);
   app.use('/api/v1/couples/:coupleId/categories', categoriesRouter);
   app.use('/api/v1/couples/:coupleId/transactions', transactionsRouter);
+  app.use('/api/v1/couples/:coupleId/dashboard', dashboardRouter);
+  app.use('/api/v1/couples/:coupleId/settlements', settlementsRouter);
+  app.use('/api/v1/couples/:coupleId/budgets', budgetsRouter);
+  app.use('/api/v1/couples/:coupleId/recurrings', recurringsRouter);
+  app.use('/api/v1/couples/:coupleId/goals', goalsRouter);
   app.use('/api/v1/invites', invitesRouter);
 
   app.use((_req, _res, next) => {

@@ -1,5 +1,5 @@
 import { Router, type Response } from 'express';
-import { loginSchema, registerSchema } from '@duozelo/shared';
+import { loginSchema, registerSchema, updateProfileSchema } from '@duozelo/shared';
 import { env } from '../../config/env.js';
 import { authGuard } from '../../middlewares/authGuard.js';
 import { authRateLimiter } from '../../middlewares/rateLimit.js';
@@ -10,6 +10,7 @@ import {
   registerUser,
   revokeRefreshToken,
   rotateRefreshToken,
+  updateAuthenticatedProfile,
 } from './auth.service.js';
 
 const REFRESH_COOKIE_NAME = 'duozelo_refresh';
@@ -97,5 +98,10 @@ authRouter.post('/logout', async (req, res) => {
 
 authRouter.get('/me', authGuard, async (req, res) => {
   const profile = await getAuthenticatedProfile(req.user!.id);
+  res.json(profile);
+});
+
+authRouter.patch('/me', authGuard, validate(updateProfileSchema), async (req, res) => {
+  const profile = await updateAuthenticatedProfile(req.user!.id, req.body);
   res.json(profile);
 });

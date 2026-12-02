@@ -99,6 +99,8 @@ export interface UserSummary {
   id: string;
   nome: string;
   email: string;
+  rendaMensal?: number;
+  diaRecebimento?: number | null;
 }
 
 export interface CoupleSummary {
@@ -202,4 +204,105 @@ export interface TransactionsResponse {
     balanco: number;
   };
   transacoes: TransactionItem[];
+}
+
+export interface AnalyticsResponse {
+  competencia: string;
+  totalDespesas: number;
+  porCategoria: Array<{
+    categoriaId: string | null;
+    nome: string;
+    total: number;
+    percentual: number;
+  }>;
+  auditoriaRecente: Array<{
+    id: string;
+    entidade: string;
+    acao: string;
+    autorNome: string;
+    createdAt: string;
+  }>;
+}
+
+export interface SettlementSummaryResponse {
+  competencia: string;
+  modeloDivisao: string;
+  totalDespesasComuns: number;
+  membros: Array<{
+    userId: string;
+    nome: string;
+    totalPago: number;
+    cotaDevida: number;
+    saldoLiquido: number;
+    percentualAplicado: number;
+  }>;
+  acertoSugerido: {
+    deUserId: string;
+    deNome: string;
+    paraUserId: string;
+    paraNome: string;
+    valor: number;
+  } | null;
+  historicoAcertos: Array<{
+    id: string;
+    deNome: string;
+    paraNome: string;
+    valor: number;
+    competencia: string;
+    observacao: string;
+    pagoEm: string;
+  }>;
+}
+
+export interface BudgetsResponse {
+  mes: string;
+  diasRestantes: number;
+  totalTeto: number;
+  totalGasto: number;
+  orcamentos: Array<{
+    id: string;
+    mes: string;
+    categoriaId: string;
+    categoriaNome: string;
+    teto: number;
+    gasto: number;
+    restante: number;
+    percentual: number;
+    semaforo: 'verde' | 'amarelo' | 'laranja' | 'vermelho';
+    valorDiarioDisponivel: number;
+  }>;
+}
+
+export interface RecurringItem {
+  id: string;
+  descricao: string;
+  tipo: 'receita' | 'despesa';
+  escopo: string;
+  valor: number;
+  dia: number;
+  ultimaCompetenciaGerada: string | null;
+  contaNome: string | null;
+  categoriaNome: string | null;
+}
+
+export interface GoalItem {
+  id: string;
+  nome: string;
+  valorAlvo: number;
+  totalAcumulado: number;
+  falta: number;
+  percentual: number;
+  prazo: string | null;
+  mesesRestantes: number | null;
+  aporteMensalSugerido: number | null;
+  prioridade: number;
+  status: string;
+  aportesPorPessoa: Array<{ nome: string; total: number }>;
+  ultimosAportes: Array<{
+    id: string;
+    valor: number;
+    autorNome: string;
+    data: string;
+    observacao: string;
+  }>;
 }

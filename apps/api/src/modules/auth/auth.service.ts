@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
-import type { LoginInput, RegisterInput } from '@duozelo/shared';
+import type { LoginInput, RegisterInput, UpdateProfileInput } from '@duozelo/shared';
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/appError.js';
 import { UserModel } from '../users/user.model.js';
@@ -298,4 +298,14 @@ export async function getAuthenticatedProfile(userId: string) {
     },
     couples,
   };
+}
+
+export async function updateAuthenticatedProfile(userId: string, input: UpdateProfileInput) {
+  const payload: Record<string, unknown> = {};
+  if (input.nome !== undefined) payload.nome = input.nome;
+  if (input.rendaMensal !== undefined) payload.rendaMensal = input.rendaMensal;
+  if (input.diaRecebimento !== undefined) payload.diaRecebimento = input.diaRecebimento;
+
+  await UserModel.updateOne({ _id: userId }, { $set: payload });
+  return getAuthenticatedProfile(userId);
 }

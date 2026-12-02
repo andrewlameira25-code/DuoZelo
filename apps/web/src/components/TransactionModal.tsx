@@ -18,6 +18,8 @@ interface TransactionModalProps {
   coupleId: string;
   accounts: AccountItem[];
   categories: CategoryItem[];
+  members?: Array<{ userId: string; nome: string }>;
+  currentUserId?: string;
   onClose: () => void;
   onCreated: () => Promise<void>;
 }
@@ -26,6 +28,8 @@ export function TransactionModal({
   coupleId,
   accounts,
   categories,
+  members = [],
+  currentUserId,
   onClose,
   onCreated,
 }: TransactionModalProps) {
@@ -36,6 +40,7 @@ export function TransactionModal({
   const [contaDestinoId, setContaDestinoId] = useState(usableAccounts[1]?.id ?? '');
   const [categoriaId, setCategoriaId] = useState('');
   const [escopo, setEscopo] = useState<EscopoTransacao>('comum');
+  const [pagadorId, setPagadorId] = useState(currentUserId ?? members[0]?.userId ?? '');
   const [descricao, setDescricao] = useState('');
   const [data, setData] = useState(() => new Date().toISOString().slice(0, 10));
   const [loading, setLoading] = useState(false);
@@ -68,6 +73,7 @@ export function TransactionModal({
           valor: reaisParaCentavos(parsedValue),
           data,
           descricao,
+          ...(pagadorId ? { pagadorId } : {}),
         }),
       });
 
@@ -215,6 +221,23 @@ export function TransactionModal({
                   <option value="reembolso">Reembolso</option>
                 </select>
               </div>
+            </div>
+          )}
+
+          {members.length > 1 && tipo === 'despesa' && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Quem pagou?</label>
+              <select
+                value={pagadorId}
+                onChange={(e) => setPagadorId(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-600"
+              >
+                {members.map((m) => (
+                  <option key={m.userId} value={m.userId}>
+                    {m.nome}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
 

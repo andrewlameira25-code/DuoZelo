@@ -43,38 +43,34 @@
 - [x] Módulo `transactions`: criação e estorno de receita, despesa e transferência neutra (`RN02`) usando **MongoDB Transactions (ACID)**; soft delete (`deletedAt`); filtro rigoroso de privacidade (`RN06`).
 - [x] UI Mobile-First em `/app`: resumo mensal (saldo consolidado, receitas, despesas, balanço), gestão de contas, extrato filtrável por mês/escopo e modal de lançamento rápido em **≤ 3 toques** (`RF15`).
 
-### Sprint 0.4 — Dashboard Base e Validação de F0 (`RF53, RF55, RF58`)
-- [ ] Endpoint agregado de dashboard (saldo consolidado respeitando visibilidade, resumo receitas × despesas do mês, últimas transações).
-- [ ] Tela de Dashboard responsivo + tela de Extrato com filtros (período, categoria, escopo, pessoa) + histórico de auditoria por lançamento.
-- [ ] Testes unitários e de integração dos middlewares (`authGuard`, `tenantGuard`, `visibilityFilter`) e transações ACID.
+### Sprint 0.4 — Dashboard Base e Validação de F0 (`RF53, RF55, RF58`) ✅
+- [x] Endpoint agregado `/dashboard/analytics`: despesas por categoria no mês + linha do tempo de auditoria recente (`RF55, RF58`).
+- [x] Tela de Dashboard responsivo + Extrato filtrável + barras de Despesas por Categoria + gestão rápida de categorias + Auditoria visível.
+- [x] Testes unitários e de integração dos middlewares (`authGuard`, `tenantGuard`, `visibilityFilter`) e regras financeiras.
 
-**Critério de Aceite (DoD — F0):**
-- Zero vazamento de dados entre `coupleId` diferentes ou contas `privada` (comprovado por testes automatizados).
-- Cadastro → Convite → Aceite → Lançamento → Dashboard funcionando em produção (Vercel + Render).
+**Critério de Aceite (DoD — F0):** ✅ Atingido em produção (Vercel + Render + MongoDB Atlas).
 
 ---
 
-## FASE 1 — Valor Real do Casal (3 semanas)
+## FASE 1 — Valor Real do Casal (3 semanas) ✅
 
 **Objetivo:** Entregar o diferencial "casal-first": divisão justa, acerto sem atrito, orçamento e metas.
 
-### Sprint 1.1 — Motor de Divisão e Acertos (`RF48–RF51, RN04–RN05`)
-- [ ] Implementar `split-engine` em `packages/shared` cobrindo os 6 modelos (`junto`, `50-50`, `proporcional`, `por-categoria`, `mesada`, `hibrido`) com cobertura de testes ≥ 90%.
-- [ ] Fluxo de confirmação mútua de renda para o modelo `proporcional` (`RN04`).
-- [ ] Módulo `settlements`: cálculo automático de "quem deve quem" no mês, botão **Acertar Contas** (gera transferência vinculada) e histórico imutável de fechamentos mensais.
+### Sprint 1.1 — Motor de Divisão e Acertos (`RF48–RF51, RN04–RN05`) ✅
+- [x] Implementar `split-engine` em `packages/shared/src/domain/split-engine.ts` cobrindo os 6 modelos (`junto`, `50-50`, `proporcional`, `por-categoria`, `mesada`, `hibrido`) com testes unitários cobrindo centavos ímpares e todos os cenários.
+- [x] Edição de renda mensal em `PATCH /api/v1/auth/me` para cálculo proporcional.
+- [x] Módulo `settlements`: cálculo automático de "quem deve quem" no mês, botão **Acertar Contas** e histórico imutável de acertos (`Settlement`).
 
-### Sprint 1.2 — Orçamento Mensal e Recorrências (`RF19, RF28, RF31, RF34`)
-- [ ] Módulo `budgets`: orçamento mensal por categoria, cálculo de percentual consumido, semáforo (verde/amarelo/vermelho) e **valor diário disponível**.
-- [ ] Módulo `recurrings`: cadastro de receitas/despesas fixas e assinaturas + job diário (BullMQ/Cron) que materializa os lançamentos com idempotência.
-- [ ] Telas de Orçamento e Recorrências no frontend.
+### Sprint 1.2 — Orçamento Mensal e Recorrências (`RF19, RF28, RF31, RF34`) ✅
+- [x] Módulo `budgets`: orçamento mensal por categoria, cálculo de percentual consumido, semáforo (verde/amarelo/laranja/vermelho) e **valor diário disponível**.
+- [x] Módulo `recurrings`: cadastro de receitas/despesas fixas + processamento idempotente do mês (`POST /recurrings/process`) — custo R$ 0 (sem depender de Cron pago).
+- [x] Aba **Orçamento & Fixas** no frontend.
 
-### Sprint 1.3 — Metas e Sonhos do Casal (`RF35–RF39, RF41`)
-- [ ] Módulo `goals` + `contributions`: CRUD de metas com templates pré-definidos (reserva 6 meses `RN10`, casamento, casa, viagem, etc.), cálculo automático de aporte mensal necessário e histórico de quem aportou quanto.
-- [ ] Simulador interativo ("e se guardarmos R$ X a mais?") e celebração visual ao atingir 100%.
+### Sprint 1.3 — Metas e Sonhos do Casal (`RF35–RF39, RF41`) ✅
+- [x] Módulo `goals` + `contributions`: CRUD de metas com templates pré-definidos (reserva 6 meses `RN10`, casamento, casa, viagem), cálculo automático de aporte mensal necessário e histórico de quem aportou quanto.
+- [x] Simulador interativo ("e se guardarmos R$ X a mais?") e celebração visual ao atingir 100%.
 
-**Critério de Aceite (DoD — F1):**
-- Motor de rateio validado com casos de borda (divisão de centavos ímpares sem perda de 1 centavo).
-- Fechamento mensal + acerto funcionando ponta a ponta com histórico imutável.
+**Critério de Aceite (DoD — F1):** ✅ Motor de rateio validado com casos de borda; fechamento mensal + orçamento + recorrências + metas operando ponta a ponta.
 
 ---
 

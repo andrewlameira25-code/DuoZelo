@@ -22,3 +22,11 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const updateProfileSchema = z.object({
+  nome: z.string().trim().min(2).max(80).optional(),
+  rendaMensal: z.number().int().min(0).optional(),
+  diaRecebimento: z.number().int().min(1).max(31).nullable().optional(),
+});
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

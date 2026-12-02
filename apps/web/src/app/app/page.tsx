@@ -25,15 +25,24 @@ import {
   setAccessToken,
   type AccountItem,
   type AccountsResponse,
+  type AnalyticsResponse,
+  type BudgetsResponse,
   type CategoryItem,
   type CoupleDetails,
   type CoupleSummary,
+  type GoalItem,
+  type RecurringItem,
+  type SettlementSummaryResponse,
   type TransactionItem,
   type TransactionsResponse,
   type UserSummary,
 } from '@/lib/api';
 import { AccountModal } from '@/components/AccountModal';
 import { TransactionModal } from '@/components/TransactionModal';
+import { AnalyticsSection } from '@/components/AnalyticsSection';
+import { SettlementsTab } from '@/components/SettlementsTab';
+import { BudgetsAndRecurringsTab } from '@/components/BudgetsAndRecurringsTab';
+import { GoalsTab } from '@/components/GoalsTab';
 
 const LABELS_MODELOS: Record<ModeloDivisao, string> = {
   junto: 'Tudo junto (100% comum)',
@@ -44,7 +53,7 @@ const LABELS_MODELOS: Record<ModeloDivisao, string> = {
   hibrido: 'Híbrido (essenciais comuns)',
 };
 
-type TabKey = 'extrato' | 'contas' | 'casal';
+type TabKey = 'extrato' | 'acertos' | 'orcamento' | 'metas' | 'config';
 
 function getCurrentMonth(): string {
   const now = new Date();
@@ -65,6 +74,11 @@ export default function AppDashboardPage() {
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [resumoMes, setResumoMes] = useState({ receitas: 0, despesas: 0, balanco: 0 });
   const [transactions, setTransactions] = useState<TransactionItem[]>([]);
+  const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
+  const [settlement, setSettlement] = useState<SettlementSummaryResponse | null>(null);
+  const [budgets, setBudgets] = useState<BudgetsResponse | null>(null);
+  const [recurrings, setRecurrings] = useState<RecurringItem[]>([]);
+  const [goals, setGoals] = useState<GoalItem[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [showAccountModal, setShowAccountModal] = useState(false);
@@ -80,19 +94,38 @@ export default function AppDashboardPage() {
       const qs = new URLSearchParams({ competencia: month });
       if (escopo !== 'todos') qs.set('escopo', escopo);
 
-      const [accRes, catRes, txRes] = await Promise.all([
-        apiFetch<AccountsResponse>(`/api/v1/couples/${coupleId}/accounts`),
-        apiFetch<{ categorias: CategoryItem[] }>(`/api/v1/couples/${coupleId}/categories`),
-        apiFetch<TransactionsResponse>(
-          `/api/v1/couples/${coupleId}/transactions?${qs.toString()}`,
-        ),
-      ]);
+      const [accRes, catRes, txRes, anaRes, setRes, budRes, recRes, goalRes] =
+        await Promise.all([
+          apiFetch<AccountsResponse>(`/api/v1/couples/${coupleId}/accounts`),
+          apiFetch<{ categorias: CategoryItem[] }>(`/api/v1/couples/${coupleId}/categories`),
+          apiFetch<TransactionsResponse>(
+            `/api/v1/couples/${coupleId}/transactions?${qs.toString()}`,
+          ),
+          apiFetch<AnalyticsResponse>(
+            `/api/v1/couples/${coupleId}/dashboard/analytics?competencia=${month}`,
+          ),
+          apiFetch<SettlementSummaryResponse>(
+            `/api/v1/couples/${coupleId}/settlements/summary?competencia=${month}`,
+          ),
+          apiFetch<BudgetsResponse>(
+            `/api/v1/couples/${coupleId}/budgets?mes=${month}`,
+          ),
+          apiFetch<{ recorrencias: RecurringItem[] }>(
+            `/api/v1/couples/${coupleId}/recurrings`,
+          ),
+          apiFetch<{ metas: GoalItem[] }>(`/api/v1/couples/${coupleId}/goals`),
+        ]);
 
       setSaldoConsolidado(accRes.saldoConsolidado);
       setAccounts(accRes.contas);
       setCategories(catRes.categorias);
       setResumoMes(txRes.resumo);
       setTransactions(txRes.transacoes);
+      setAnalytics(anaRes);
+      setSettlement(setRes);
+      setBudgets(budRes);
+      setRecurrings(recRes.recorrencias);
+      setGoals(goalRes.metas);
     },
     [],
   );
@@ -126,6 +159,13 @@ export default function AppDashboardPage() {
     void bootstrap();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function refreshAll() {
+    if (!activeCouple) return;
+    const me = await apiFetch<{ user: UserSummary; couples: CoupleSummary[] }>('/api/v1/auth/me');
+    setUser(me.user);
+    await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
+  }
 
   async function handleFilterChange(
     nextMonth: string,
@@ -162,7 +202,8 @@ export default function AppDashboardPage() {
         body: JSON.stringify({ modeloDivisao: modelo }),
       });
       setActiveCouple(updated);
-      setFeedback('Modelo de divisão atualizado para lançamentos futuros.');
+      await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
+      setFeedback('Modelo de divisão atualizado.');
     } catch (err) {
       setFeedback(err instanceof ApiClientError ? err.message : 'Erro ao atualizar modelo.');
     } finally {
@@ -262,19 +303,21 @@ export default function AppDashboardPage() {
           </div>
         </div>
 
-        <nav className="mx-auto flex max-w-5xl gap-1 px-4 sm:px-6">
+        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 sm:px-6">
           {(
             [
-              { key: 'extrato', label: 'Visão Geral & Extrato' },
-              { key: 'contas', label: `Contas (${accounts.length})` },
-              { key: 'casal', label: 'Casal & Acordo' },
+              { key: 'extrato', label: 'Visão Geral' },
+              { key: 'acertos', label: 'Acertos' },
+              { key: 'orcamento', label: 'Orçamento & Fixas' },
+              { key: 'metas', label: `Metas (${goals.length})` },
+              { key: 'config', label: `Contas & Casal (${accounts.length})` },
             ] as const
           ).map((item) => (
             <button
               key={item.key}
               type="button"
               onClick={() => setTab(item.key)}
-              className={`border-b-2 px-3 py-2.5 text-xs font-semibold transition ${
+              className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition ${
                 tab === item.key
                   ? 'border-brand-700 text-brand-800'
                   : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -313,7 +356,7 @@ export default function AppDashboardPage() {
           </div>
         )}
 
-        {tab === 'extrato' && (
+        {tab === 'extrato' && activeCouple && (
           <div className="space-y-6">
             <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-2xl border border-sand-200 bg-white p-4 shadow-xs">
@@ -467,158 +510,190 @@ export default function AppDashboardPage() {
                 )}
               </section>
             )}
+
+            <AnalyticsSection
+              coupleId={activeCouple.id}
+              analytics={analytics}
+              onCategoryCreated={refreshAll}
+            />
           </div>
         )}
 
-        {tab === 'contas' && (
-          <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900">Contas do Espaço</h2>
-              <button
-                type="button"
-                onClick={() => setShowAccountModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-800"
-              >
-                <Plus className="h-4 w-4" />
-                Nova conta
-              </button>
-            </div>
-
-            {accounts.length === 0 ? (
-              <p className="rounded-2xl border border-sand-200 bg-white p-6 text-center text-xs text-slate-500">
-                Nenhuma conta cadastrada ainda.
-              </p>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {accounts.map((acc) => (
-                  <div
-                    key={acc.id}
-                    className="rounded-2xl border border-sand-200 bg-white p-4 shadow-xs"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-bold text-slate-900">{acc.nome}</p>
-                        <p className="text-xs capitalize text-slate-500">
-                          {acc.tipo} · {acc.donoNome}
-                        </p>
-                      </div>
-                      <span className="rounded-full bg-sand-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
-                        {acc.visibilidade}
-                      </span>
-                    </div>
-                    <p className="mt-4 text-lg font-extrabold text-slate-900">
-                      {formatarBRL(acc.saldoAtual)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+        {tab === 'acertos' && activeCouple && (
+          <SettlementsTab
+            coupleId={activeCouple.id}
+            competencia={competencia}
+            user={user}
+            summary={settlement}
+            onRefresh={refreshAll}
+          />
         )}
 
-        {tab === 'casal' && activeCouple && (
-          <div className="grid gap-6 md:grid-cols-2">
-            <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
+        {tab === 'orcamento' && activeCouple && (
+          <BudgetsAndRecurringsTab
+            coupleId={activeCouple.id}
+            competencia={competencia}
+            budgets={budgets}
+            recurrings={recurrings}
+            categories={categories}
+            accounts={accounts}
+            onRefresh={refreshAll}
+          />
+        )}
+
+        {tab === 'metas' && activeCouple && (
+          <GoalsTab coupleId={activeCouple.id} goals={goals} onRefresh={refreshAll} />
+        )}
+
+        {tab === 'config' && activeCouple && (
+          <div className="space-y-6">
+            <section className="space-y-4">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-brand-700" />
-                  <h2 className="text-sm font-bold text-slate-900">Titulares do Espaço</h2>
-                </div>
-                <span className="rounded-full bg-sand-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                  {activeCouple.modoSolo ? 'Modo Solo' : 'Casal Vinculado'}
-                </span>
+                <h2 className="text-sm font-bold text-slate-900">Contas do Espaço</h2>
+                <button
+                  type="button"
+                  onClick={() => setShowAccountModal(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-800"
+                >
+                  <Plus className="h-4 w-4" />
+                  Nova conta
+                </button>
               </div>
 
-              <ul className="mt-4 space-y-2.5">
-                {activeCouple.membros.map((m) => (
-                  <li
-                    key={m.userId}
-                    className="flex items-center justify-between rounded-xl bg-sand-50 px-3.5 py-2.5"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">{m.nome}</p>
-                      <p className="text-xs text-slate-500">{m.email}</p>
+              {accounts.length === 0 ? (
+                <p className="rounded-2xl border border-sand-200 bg-white p-6 text-center text-xs text-slate-500">
+                  Nenhuma conta cadastrada ainda.
+                </p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {accounts.map((acc) => (
+                    <div
+                      key={acc.id}
+                      className="rounded-2xl border border-sand-200 bg-white p-4 shadow-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">{acc.nome}</p>
+                          <p className="text-xs capitalize text-slate-500">
+                            {acc.tipo} · {acc.donoNome}
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-sand-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+                          {acc.visibilidade}
+                        </span>
+                      </div>
+                      <p className="mt-4 text-lg font-extrabold text-slate-900">
+                        {formatarBRL(acc.saldoAtual)}
+                      </p>
                     </div>
-                    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
-                      {m.papel} ({m.cotaPercentual}%)
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              {activeCouple.modoSolo && (
-                <div className="mt-5 border-t border-sand-200 pt-4">
-                  <p className="text-xs text-slate-600">
-                    Convide seu parceiro por link único (validade de 7 dias). Ele verá
-                    exatamente o que será compartilhado antes de aceitar.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void handleGenerateInvite()}
-                    disabled={creatingInvite}
-                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-800 disabled:opacity-60"
-                  >
-                    {creatingInvite ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Link2 className="h-4 w-4" />
-                    )}
-                    Gerar link de convite
-                  </button>
-
-                  {inviteLink && (
-                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 p-2.5">
-                      <input
-                        type="text"
-                        readOnly
-                        value={inviteLink}
-                        className="w-full bg-transparent font-mono text-xs text-slate-800 outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void handleCopyInvite()}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-brand-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-800"
-                      >
-                        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                        {copied ? 'Copiado' : 'Copiar'}
-                      </button>
-                    </div>
-                  )}
+                  ))}
                 </div>
               )}
             </section>
 
-            <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
-              <div className="flex items-center gap-2">
-                <Scale className="h-4 w-4 text-brand-700" />
-                <h2 className="text-sm font-bold text-slate-900">Modelo de Divisão</h2>
-              </div>
-              <p className="mt-1 text-xs text-slate-600">
-                Alterar o modelo vale para lançamentos futuros (RN05).
-              </p>
+            <div className="grid gap-6 md:grid-cols-2">
+              <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-brand-700" />
+                    <h2 className="text-sm font-bold text-slate-900">Titulares do Espaço</h2>
+                  </div>
+                  <span className="rounded-full bg-sand-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                    {activeCouple.modoSolo ? 'Modo Solo' : 'Casal Vinculado'}
+                  </span>
+                </div>
 
-              <div className="mt-4 space-y-2">
-                {MODELOS_DIVISAO.map((m) => {
-                  const selected = activeCouple.modeloDivisao === m;
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      disabled={savingModel}
-                      onClick={() => void handleChangeModelo(m)}
-                      className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition ${
-                        selected
-                          ? 'border-brand-600 bg-brand-50 text-brand-900'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-sand-50'
-                      }`}
+                <ul className="mt-4 space-y-2.5">
+                  {activeCouple.membros.map((m) => (
+                    <li
+                      key={m.userId}
+                      className="flex items-center justify-between rounded-xl bg-sand-50 px-3.5 py-2.5"
                     >
-                      <span>{LABELS_MODELOS[m]}</span>
-                      {selected && <Check className="h-4 w-4 text-brand-700" />}
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{m.nome}</p>
+                        <p className="text-xs text-slate-500">{m.email}</p>
+                      </div>
+                      <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
+                        {m.papel} ({m.cotaPercentual}%)
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                {activeCouple.modoSolo && (
+                  <div className="mt-5 border-t border-sand-200 pt-4">
+                    <p className="text-xs text-slate-600">
+                      Convide seu parceiro por link único (validade de 7 dias). Ele verá
+                      exatamente o que será compartilhado antes de aceitar.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void handleGenerateInvite()}
+                      disabled={creatingInvite}
+                      className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-800 disabled:opacity-60"
+                    >
+                      {creatingInvite ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Link2 className="h-4 w-4" />
+                      )}
+                      Gerar link de convite
                     </button>
-                  );
-                })}
-              </div>
-            </section>
+
+                    {inviteLink && (
+                      <div className="mt-3 flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 p-2.5">
+                        <input
+                          type="text"
+                          readOnly
+                          value={inviteLink}
+                          className="w-full bg-transparent font-mono text-xs text-slate-800 outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyInvite()}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-brand-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-800"
+                        >
+                          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                          {copied ? 'Copiado' : 'Copiar'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
+                <div className="flex items-center gap-2">
+                  <Scale className="h-4 w-4 text-brand-700" />
+                  <h2 className="text-sm font-bold text-slate-900">Modelo de Divisão</h2>
+                </div>
+                <p className="mt-1 text-xs text-slate-600">
+                  Alterar o modelo vale para lançamentos futuros (RN05).
+                </p>
+
+                <div className="mt-4 space-y-2">
+                  {MODELOS_DIVISAO.map((m) => {
+                    const selected = activeCouple.modeloDivisao === m;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        disabled={savingModel}
+                        onClick={() => void handleChangeModelo(m)}
+                        className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition ${
+                          selected
+                            ? 'border-brand-600 bg-brand-50 text-brand-900'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-sand-50'
+                        }`}
+                      >
+                        <span>{LABELS_MODELOS[m]}</span>
+                        {selected && <Check className="h-4 w-4 text-brand-700" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
           </div>
         )}
       </main>
@@ -639,6 +714,8 @@ export default function AppDashboardPage() {
           coupleId={activeCouple.id}
           accounts={accounts}
           categories={categories}
+          members={activeCouple.membros}
+          currentUserId={user?.id}
           onClose={() => setShowTxModal(false)}
           onCreated={async () => {
             await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
