@@ -8,13 +8,15 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.0.0 <25.0.0"
   },
   "scripts": {
     "build": "npm run build --workspace=@duozelo/shared && npm run build --workspace=@duozelo/api",
+    "build:web": "npm run build --workspace=@duozelo/shared && npm run build --workspace=@duozelo/web",
     "dev:api": "npm run dev --workspace=@duozelo/api",
+    "dev:web": "npm run dev --workspace=@duozelo/web",
     "start:api": "npm run start --workspace=@duozelo/api",
     "test": "npm run test --workspace=@duozelo/shared && npm run test --workspace=@duozelo/api",
-    "typecheck": "npm run typecheck --workspace=@duozelo/shared && npm run typecheck --workspace=@duozelo/api"
+    "typecheck": "npm run typecheck --workspace=@duozelo/shared && npm run typecheck --workspace=@duozelo/api && npm run typecheck --workspace=@duozelo/web"
   }
 }

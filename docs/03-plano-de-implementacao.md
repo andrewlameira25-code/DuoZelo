@@ -22,13 +22,13 @@
 
 **Objetivo:** Colocar a espinha dorsal segura em produção com fluxo ponta a ponta funcionando (modo solo e modo casal).
 
-### Sprint 0.1 — Bootstrap, Infraestrutura e Segurança Base
-- [x] Inicializar repositório Git (`DuoZelo`) e estrutura de monorepo (`npm workspaces`: `packages/shared`, `apps/api`; `apps/web` na próxima entrega).
+### Sprint 0.1 — Bootstrap, Infraestrutura e Segurança Base ✅
+- [x] Inicializar repositório Git (`DuoZelo`) e estrutura de monorepo (`npm workspaces`: `packages/shared`, `apps/api`, `apps/web`).
 - [x] Configurar conexão direta com **MongoDB Atlas** via `.env` (ignorado no Git) + `.env.example` versionado.
-- [x] Configurar TypeScript estrito e Vitest nos pacotes `@duozelo/shared` e `@duozelo/api`.
+- [x] Configurar TypeScript estrito, Node LTS (`.node-version` = 22), GitHub Actions CI gratuito e Vitest nos pacotes.
 - [x] Implementar boilerplate `apps/api`: validação de env (Zod), conexão MongoDB Atlas (com health check `/health` validando banco), `helmet`, CORS, `rateLimit`, logger estruturado, `authGuard`, `tenantGuard` e `errorHandler` padronizado.
-- [x] Configurar Blueprint `render.yaml` na raiz pronto para deploy contínuo no **Render** (`duozelo-api`) conectado ao **MongoDB Atlas**.
-- [ ] Implementar boilerplate `apps/web` (Next.js App Router + Tailwind + Vercel) consumindo `/health` da API.
+- [x] Deploy contínuo no **Render** (`https://duozelo.onrender.com`) conectado ao **MongoDB Atlas** validado em produção.
+- [x] Implementar boilerplate `apps/web` (Next.js 15 App Router + Tailwind CSS + PWA Manifest) consumindo `/health` da API em tempo real, pronto para deploy na **Vercel**.
 
 ### Sprint 0.2 — Autenticação, Perfil e Vínculo do Casal (`RF01, RF04–RF10`)
 - [ ] Módulo `auth`: cadastro com hash bcrypt/Argon2id, confirmação de e-mail (Resend), login, JWT (15m) + refresh rotativo (`httpOnly`), logout e recuperação de senha.
