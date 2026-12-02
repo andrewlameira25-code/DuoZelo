@@ -1,0 +1,59 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { env } from './config/env.js';
+import { getDatabaseHealth } from './config/database.js';
+import { apiRateLimiter } from './middlewares/rateLimit.js';
+import { errorHandler } from './middlewares/errorHandler.js';
+import { AppError } from './utils/appError.js';
+
+export function createApp() {
+  const app = express();
+
+  app.set('trust proxy', 1);
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        if (!origin || env.corsOrigins.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new AppError('Origem não autorizada pelo CORS', 403, 'CORS_FORBIDDEN'));
+      },
+      credentials: true,
+    }),
+  );
+  app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
+  app.use('/api', apiRateLimiter);
+
+  app.get('/health', (_req, res) => {
+    const db = getDatabaseHealth();
+    const statusCode = db.connected || env.NODE_ENV === 'test' ? 200 : 503;
+
+    res.status(statusCode).json({
+      service: 'duozelo-api',
+      status: db.connected ? 'ok' : 'degraded',
+      database: db,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/v1', (_req, res) => {
+    res.json({
+      nome: 'DuoZelo API',
+      versao: '0.1.0',
+      status: 'operacional',
+    });
+  });
+
+  app.use((_req, _res, next) => {
+    next(new AppError('Rota não encontrada', 404, 'NOT_FOUND'));
+  });
+
+  app.use(errorHandler);
+
+  return app;
+}
