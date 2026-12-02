@@ -18,6 +18,16 @@ const TEMPLATES = [
   { nome: 'Casamento', valor: '35000,00' },
 ];
 
+function formatarDataBR(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-');
+  if (!y || !m || !d) return isoDate;
+  return `${d}/${m}/${y}`;
+}
+
+function formatarMeses(n: number): string {
+  return n === 1 ? '1 mês' : `${n} meses`;
+}
+
 export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
   const [nome, setNome] = useState('');
   const [alvoStr, setAlvoStr] = useState('');
@@ -26,7 +36,7 @@ export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
 
   const [aporteGoalId, setAporteGoalId] = useState<string | null>(null);
   const [aporteValStr, setAporteValStr] = useState('');
-  const [simExtraReais, setSimExtraReais] = useState(200);
+  const [simExtras, setSimExtras] = useState<Record<string, number>>({});
   const [msg, setMsg] = useState<string | null>(null);
 
   async function handleCreateGoal(e: FormEvent) {
@@ -160,10 +170,15 @@ export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {goals.map((g) => {
-            const extraCentavos = simExtraReais * 100;
+            const extraReais = simExtras[g.id] ?? 200;
+            const extraCentavos = extraReais * 100;
             const mensalBase = g.aporteMensalSugerido ?? 50000;
             const mesesComExtra =
               g.falta > 0 ? Math.ceil(g.falta / (mensalBase + extraCentavos)) : 0;
+            const mesesEconomizados =
+              g.mesesRestantes && mesesComExtra > 0
+                ? Math.max(0, g.mesesRestantes - mesesComExtra)
+                : 0;
 
             return (
               <article
@@ -200,10 +215,10 @@ export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
                   />
                 </div>
 
-                {g.aporteMensalSugerido && g.status !== 'concluida' && (
+                {g.aporteMensalSugerido && g.prazo && g.status !== 'concluida' && (
                   <p className="mt-2.5 text-xs font-medium text-brand-800">
                     Guardem <strong>{formatarBRL(g.aporteMensalSugerido)}/mês</strong> para
-                    chegar em {g.prazo}.
+                    chegar em <strong>{formatarDataBR(g.prazo)}</strong>.
                   </p>
                 )}
 
@@ -224,20 +239,28 @@ export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
                   <div className="mt-3 rounded-xl bg-sand-50 p-3 text-[11px] text-slate-600">
                     <div className="flex items-center gap-1 font-semibold text-slate-800">
                       <Sparkles className="h-3.5 w-3.5 text-brand-700" />
-                      Simulador: e se guardarmos +R$ {simExtraReais}/mês?
+                      Simulador: e se guardarmos +{formatarBRL(extraCentavos)}/mês?
                     </div>
                     <input
                       type="range"
                       min={50}
                       max={2000}
                       step={50}
-                      value={simExtraReais}
-                      onChange={(e) => setSimExtraReais(Number(e.target.value))}
+                      value={extraReais}
+                      onChange={(e) =>
+                        setSimExtras((prev) => ({
+                          ...prev,
+                          [g.id]: Number(e.target.value),
+                        }))
+                      }
                       className="mt-1.5 w-full accent-brand-700"
                     />
                     <p>
-                      Com {formatarBRL(mensalBase + extraCentavos)}/mês, vocês alcançam a
-                      meta em ~<strong>{mesesComExtra} mês(es)</strong>.
+                      Com <strong>{formatarBRL(mensalBase + extraCentavos)}/mês</strong>, vocês
+                      alcançam a meta em <strong>{formatarMeses(mesesComExtra)}</strong>
+                      {mesesEconomizados > 0
+                        ? ` (${formatarMeses(mesesEconomizados)} antes do prazo!)`
+                        : '.'}
                     </p>
                   </div>
                 )}
