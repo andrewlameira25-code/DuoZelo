@@ -1,0 +1,62 @@
+# 04 — Guia de Deploy e Infraestrutura (DuoZelo)
+
+**Repositório:** `https://github.com/andrewlameira25-code/DuoZelo.git`  
+**Stack de Produção:** Vercel (`apps/web`) + Render (`apps/api`) + MongoDB Atlas + Upstash Redis
+
+---
+
+## 1. MongoDB Atlas (Banco de Dados Principal)
+
+### 1.1 Obter a Connection String
+1. Na tela **Connect to DuoZelo**, clique em **Choose a connection method**.
+2. Selecione **Drivers** → **Node.js**.
+3. Copie a string no formato:
+   ```text
+   mongodb+srv://<usuario>:<senha>@<cluster>.mongodb.net/duozelo?retryWrites=true&w=majority&appName=DuoZelo
+   ```
+   > Atenção: adicione `/duozelo` antes do `?` para definir explicitamente o nome do banco de dados.
+
+### 1.2 Liberação de Rede (Network Access) para o Render
+Por padrão, o Atlas libera apenas o IP local da sua máquina. Como o Render utiliza IPs dinâmicos no plano Free/Starter:
+1. No menu lateral do Atlas, acesse **Network Access**.
+2. Clique em **Add IP Address** → **Allow Access from Anywhere** (`0.0.0.0/0`).
+3. Confirme (descrição sugerida: `Render API + Dev`).
+
+### 1.3 Segurança de Credenciais (Obrigatório)
+- **Nunca** commite arquivos `.env` nem senhas no GitHub.
+- Como o usuário inicial criado pelo Atlas tem permissão `Atlas Admin`, recomenda-se em produção criar um usuário dedicado com role restrita **`readWrite`** apenas no banco `duozelo` (menor privilégio).
+- Caso uma senha tenha sido exibida em print/chat, recomenda-se rotacioná-la no Atlas (**Database Access → Edit → Edit Password**) antes de entrar em produção com dados reais.
+
+---
+
+## 2. Render (`apps/api` — Backend Node.js)
+
+### Configuração do Web Service
+- **Repository:** `andrewlameira25-code/DuoZelo`
+- **Branch:** `main`
+- **Root Directory:** *(raiz do monorepo — ou configurado via `render.yaml`)*
+- **Runtime:** Node (versão 20+)
+- **Build Command:** `npm ci && npm run build --workspace=@duozelo/shared && npm run build --workspace=@duozelo/api`
+- **Start Command:** `npm run start --workspace=@duozelo/api`
+- **Health Check Path:** `/health`
+
+### Variáveis de Ambiente no Render
+| Variável | Descrição | Exemplo |
+|---|---|---|
+| `NODE_ENV` | Ambiente de execução | `production` |
+| `PORT` | Porta HTTP (injetada pelo Render) | `10000` |
+| `MONGO_URI` | Connection string completa do MongoDB Atlas | `mongodb+srv://...` |
+| `CORS_ORIGIN` | URL(s) autorizadas do frontend (separadas por vírgula) | `https://duozelo.vercel.app` |
+| `JWT_ACCESS_SECRET` | Segredo aleatório (≥ 32 chars) para Access Token | *(gerar com `openssl rand -hex 32`)* |
+| `JWT_REFRESH_SECRET` | Segredo aleatório (≥ 32 chars) para Refresh Token | *(gerar com `openssl rand -hex 32`)* |
+| `REDIS_URL` | URL do Upstash Redis (opcional na Sprint 0.1, obrigatório a partir da F1) | `rediss://...` |
+
+---
+
+## 3. Vercel (`apps/web` — Frontend Next.js)
+
+### Configuração do Projeto
+- **Repository:** `andrewlameira25-code/DuoZelo`
+- **Framework Preset:** Next.js
+- **Root Directory:** `apps/web`
+- **Variável de ambiente:** `NEXT_PUBLIC_API_URL=https://<seu-servico>.onrender.com`
