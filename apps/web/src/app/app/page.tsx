@@ -25,12 +25,18 @@ import {
   setAccessToken,
   type AccountItem,
   type AccountsResponse,
+  type AgreementResponse,
   type AnalyticsResponse,
   type BudgetsResponse,
+  type CashflowProjectionResponse,
   type CategoryItem,
   type CoupleDetails,
   type CoupleSummary,
+  type CoupleXRayResponse,
   type GoalItem,
+  type MeetingAgendaResponse,
+  type MeetingMinuteItem,
+  type NotificationsResponse,
   type RecurringItem,
   type SettlementSummaryResponse,
   type TransactionItem,
@@ -43,6 +49,9 @@ import { AnalyticsSection } from '@/components/AnalyticsSection';
 import { SettlementsTab } from '@/components/SettlementsTab';
 import { BudgetsAndRecurringsTab } from '@/components/BudgetsAndRecurringsTab';
 import { GoalsTab } from '@/components/GoalsTab';
+import { NotificationsBell } from '@/components/NotificationsBell';
+import { ReportsTab } from '@/components/ReportsTab';
+import { RelationshipTab } from '@/components/RelationshipTab';
 
 const LABELS_MODELOS: Record<ModeloDivisao, string> = {
   junto: 'Tudo junto (100% comum)',
@@ -53,7 +62,7 @@ const LABELS_MODELOS: Record<ModeloDivisao, string> = {
   hibrido: 'Híbrido (essenciais comuns)',
 };
 
-type TabKey = 'extrato' | 'acertos' | 'orcamento' | 'metas' | 'config';
+type TabKey = 'extrato' | 'acertos' | 'orcamento' | 'metas' | 'relatorios' | 'reuniao' | 'config';
 
 function getCurrentMonth(): string {
   const now = new Date();
@@ -79,6 +88,12 @@ export default function AppDashboardPage() {
   const [budgets, setBudgets] = useState<BudgetsResponse | null>(null);
   const [recurrings, setRecurrings] = useState<RecurringItem[]>([]);
   const [goals, setGoals] = useState<GoalItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationsResponse | null>(null);
+  const [agreement, setAgreement] = useState<AgreementResponse | null>(null);
+  const [agenda, setAgenda] = useState<MeetingAgendaResponse | null>(null);
+  const [atas, setAtas] = useState<MeetingMinuteItem[]>([]);
+  const [cashflow, setCashflow] = useState<CashflowProjectionResponse | null>(null);
+  const [xray, setXray] = useState<CoupleXRayResponse | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [showAccountModal, setShowAccountModal] = useState(false);
@@ -94,27 +109,51 @@ export default function AppDashboardPage() {
       const qs = new URLSearchParams({ competencia: month });
       if (escopo !== 'todos') qs.set('escopo', escopo);
 
-      const [accRes, catRes, txRes, anaRes, setRes, budRes, recRes, goalRes] =
-        await Promise.all([
-          apiFetch<AccountsResponse>(`/api/v1/couples/${coupleId}/accounts`),
-          apiFetch<{ categorias: CategoryItem[] }>(`/api/v1/couples/${coupleId}/categories`),
-          apiFetch<TransactionsResponse>(
-            `/api/v1/couples/${coupleId}/transactions?${qs.toString()}`,
-          ),
-          apiFetch<AnalyticsResponse>(
-            `/api/v1/couples/${coupleId}/dashboard/analytics?competencia=${month}`,
-          ),
-          apiFetch<SettlementSummaryResponse>(
-            `/api/v1/couples/${coupleId}/settlements/summary?competencia=${month}`,
-          ),
-          apiFetch<BudgetsResponse>(
-            `/api/v1/couples/${coupleId}/budgets?mes=${month}`,
-          ),
-          apiFetch<{ recorrencias: RecurringItem[] }>(
-            `/api/v1/couples/${coupleId}/recurrings`,
-          ),
-          apiFetch<{ metas: GoalItem[] }>(`/api/v1/couples/${coupleId}/goals`),
-        ]);
+      const [
+        accRes,
+        catRes,
+        txRes,
+        anaRes,
+        setRes,
+        budRes,
+        recRes,
+        goalRes,
+        notRes,
+        agrRes,
+        ageRes,
+        atasRes,
+        cfRes,
+        xrRes,
+      ] = await Promise.all([
+        apiFetch<AccountsResponse>(`/api/v1/couples/${coupleId}/accounts`),
+        apiFetch<{ categorias: CategoryItem[] }>(`/api/v1/couples/${coupleId}/categories`),
+        apiFetch<TransactionsResponse>(
+          `/api/v1/couples/${coupleId}/transactions?${qs.toString()}`,
+        ),
+        apiFetch<AnalyticsResponse>(
+          `/api/v1/couples/${coupleId}/dashboard/analytics?competencia=${month}`,
+        ),
+        apiFetch<SettlementSummaryResponse>(
+          `/api/v1/couples/${coupleId}/settlements/summary?competencia=${month}`,
+        ),
+        apiFetch<BudgetsResponse>(
+          `/api/v1/couples/${coupleId}/budgets?mes=${month}`,
+        ),
+        apiFetch<{ recorrencias: RecurringItem[] }>(
+          `/api/v1/couples/${coupleId}/recurrings`,
+        ),
+        apiFetch<{ metas: GoalItem[] }>(`/api/v1/couples/${coupleId}/goals`),
+        apiFetch<NotificationsResponse>(`/api/v1/couples/${coupleId}/notifications`),
+        apiFetch<AgreementResponse>(`/api/v1/couples/${coupleId}/meetings/agreement`),
+        apiFetch<MeetingAgendaResponse>(
+          `/api/v1/couples/${coupleId}/meetings/agenda?competencia=${month}`,
+        ),
+        apiFetch<{ atas: MeetingMinuteItem[] }>(`/api/v1/couples/${coupleId}/meetings`),
+        apiFetch<CashflowProjectionResponse>(`/api/v1/couples/${coupleId}/reports/cashflow`),
+        apiFetch<CoupleXRayResponse>(
+          `/api/v1/couples/${coupleId}/reports/xray?competencia=${month}`,
+        ),
+      ]);
 
       setSaldoConsolidado(accRes.saldoConsolidado);
       setAccounts(accRes.contas);
@@ -126,6 +165,12 @@ export default function AppDashboardPage() {
       setBudgets(budRes);
       setRecurrings(recRes.recorrencias);
       setGoals(goalRes.metas);
+      setNotifications(notRes);
+      setAgreement(agrRes);
+      setAgenda(ageRes);
+      setAtas(atasRes.atas);
+      setCashflow(cfRes);
+      setXray(xrRes);
     },
     [],
   );
@@ -292,6 +337,14 @@ export default function AppDashboardPage() {
               </button>
             )}
 
+            {activeCouple && (
+              <NotificationsBell
+                coupleId={activeCouple.id}
+                data={notifications}
+                onRefresh={refreshAll}
+              />
+            )}
+
             <button
               type="button"
               onClick={() => void handleLogout()}
@@ -310,6 +363,8 @@ export default function AppDashboardPage() {
               { key: 'acertos', label: 'Acertos' },
               { key: 'orcamento', label: 'Orçamento & Fixas' },
               { key: 'metas', label: `Metas (${goals.length})` },
+              { key: 'relatorios', label: 'Relatórios' },
+              { key: 'reuniao', label: 'Reunião & Acordo' },
               { key: 'config', label: `Contas & Casal (${accounts.length})` },
             ] as const
           ).map((item) => (
@@ -543,6 +598,27 @@ export default function AppDashboardPage() {
 
         {tab === 'metas' && activeCouple && (
           <GoalsTab coupleId={activeCouple.id} goals={goals} onRefresh={refreshAll} />
+        )}
+
+        {tab === 'relatorios' && activeCouple && (
+          <ReportsTab
+            coupleId={activeCouple.id}
+            competencia={competencia}
+            cashflow={cashflow}
+            xray={xray}
+          />
+        )}
+
+        {tab === 'reuniao' && activeCouple && (
+          <RelationshipTab
+            coupleId={activeCouple.id}
+            competencia={competencia}
+            currentUserId={user?.id}
+            agreement={agreement}
+            agenda={agenda}
+            atas={atas}
+            onRefresh={refreshAll}
+          />
         )}
 
         {tab === 'config' && activeCouple && (

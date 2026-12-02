@@ -306,3 +306,73 @@ export interface GoalItem {
     observacao: string;
   }>;
 }
+
+export interface NotificationsResponse {
+  naoLidas: number;
+  notificacoes: Array<{
+    id: string;
+    tipo: string;
+    severidade: 'info' | 'positiva' | 'atencao' | 'critica';
+    titulo: string;
+    corpo: string;
+    lida: boolean;
+    createdAt: string;
+  }>;
+}
+
+export interface AgreementResponse {
+  tetoConsultaPrevia: number;
+  valorLivreIndividual: number;
+  diaReuniaoMensal: number;
+  regraDividas: string;
+  compromissoTexto: string;
+  assinaturas: Array<{
+    userId: string;
+    nome: string;
+    assinado: boolean;
+  }>;
+}
+
+export interface MeetingAgendaResponse {
+  competencia: string;
+  vitorias: string[];
+  alertas: string[];
+  decisaoSugerida: string;
+}
+
+export interface MeetingMinuteItem {
+  id: string;
+  competencia: string;
+  vitorias: string[];
+  alertas: string[];
+  decisaoPrincipal: string;
+  notas: string;
+  updatedAt: string;
+}
+
+export interface CashflowProjectionResponse {
+  saldoAtual: number;
+  receitasFixasMes: number;
+  despesasFixasMes: number;
+  variacaoMensalFixa: number;
+  riscoSaldoNegativo: boolean;
+  horizontes: Array<{
+    dias: number;
+    saldoProjetado: number;
+    riscoNegativo: boolean;
+  }>;
+}
+
+export interface CoupleXRayResponse {
+  competencia: string;
+  notaSaude: number;
+  statusSaude: 'excelente' | 'equilibrada' | 'atencao';
+  receitas: number;
+  despesas: number;
+  balanco: number;
+  taxaPoupanca: number;
+  cargaFixos: number;
+  despesasFixasMes: number;
+  metasAtivas: number;
+  totalAcumuladoMetas: number;
+}

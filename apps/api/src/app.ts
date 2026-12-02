@@ -17,6 +17,9 @@ import { settlementsRouter } from './modules/settlements/settlements.routes.js';
 import { budgetsRouter } from './modules/budgets/budgets.routes.js';
 import { recurringsRouter } from './modules/recurrings/recurrings.routes.js';
 import { goalsRouter } from './modules/goals/goals.routes.js';
+import { notificationsRouter } from './modules/notifications/notifications.routes.js';
+import { meetingsRouter } from './modules/meetings/meetings.routes.js';
+import { reportsRouter } from './modules/reports/reports.routes.js';
 
 export function createApp() {
   const app = express();
@@ -54,7 +57,7 @@ export function createApp() {
   app.get('/api/v1', (_req, res) => {
     res.json({
       nome: 'DuoZelo API',
-      versao: '1.0.0-phase1',
+      versao: '2.0.0-phase2',
       status: 'operacional',
     });
   });
@@ -69,6 +72,9 @@ export function createApp() {
   app.use('/api/v1/couples/:coupleId/budgets', budgetsRouter);
   app.use('/api/v1/couples/:coupleId/recurrings', recurringsRouter);
   app.use('/api/v1/couples/:coupleId/goals', goalsRouter);
+  app.use('/api/v1/couples/:coupleId/notifications', notificationsRouter);
+  app.use('/api/v1/couples/:coupleId/meetings', meetingsRouter);
+  app.use('/api/v1/couples/:coupleId/reports', reportsRouter);
   app.use('/api/v1/invites', invitesRouter);
 
   app.use((_req, _res, next) => {

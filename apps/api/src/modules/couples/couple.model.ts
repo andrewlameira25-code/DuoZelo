@@ -15,6 +15,16 @@ const coupleSchema = new Schema(
     acordo: {
       tetoConsultaPrevia: { type: Number, default: 30000, min: 0 }, // R$ 300,00 em centavos
       valorLivreIndividual: { type: Number, default: 0, min: 0 },
+      diaReuniaoMensal: { type: Number, default: 1, min: 1, max: 28 },
+      regraDividas: {
+        type: String,
+        default: 'Nunca pagar o mínimo do cartão; priorizar quitação de juros altos.',
+      },
+      compromissoTexto: {
+        type: String,
+        default: 'Conversar sobre dinheiro com transparência, respeito e foco em soluções.',
+      },
+      assinadoPorUserIds: [{ type: Schema.Types.ObjectId, ref: 'User' }],
       regras: { type: Schema.Types.Mixed },
     },
   },

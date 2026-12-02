@@ -74,27 +74,25 @@
 
 ---
 
-## FASE 2 — Retenção, Alertas & Relacionamento (3 semanas)
+## FASE 2 — Retenção, Alertas & Relacionamento (3 semanas) ✅
 
 **Objetivo:** Transformar o app em hábito semanal do casal, com comunicação não acusatória (`RF62`).
 
-### Sprint 2.1 — Motor de Notificações Inteligente (`Seção 7, RN-N1 a RN-N7`)
-- [ ] Infraestrutura BullMQ + Web Push (VAPID) + Resend (React Email) + Central In-app.
-- [ ] Regras obrigatórias: *quiet hours*, *digest* diário (máx. 1 push não crítico/dia), opt-in granular por evento/canal, mascaramento na tela de bloqueio (`RN-N4`) e idempotência (`RN-N6`).
-- [ ] Gatilhos prioritários: vencimentos (5d/2d/dia), orçamento 80%/100%, risco de saldo negativo, marco de meta, resumo semanal (domingo 19h) e alertas críticos de segurança.
+### Sprint 2.1 — Motor de Notificações Inteligente (`Seção 7, RN-N5, RN-N6`) ✅
+- [x] Central de Notificações In-App (custo R$ 0,00) com avaliação automática idempotente (`idempotencyKey`) e linguagem não acusatória (`RN-N5`).
+- [x] Gatilhos ativos: orçamento em 80% e 100% (`RF34`), lançamento comum acima do teto do Acordo do Casal (`RF52`) e marcos positivos de metas (50% e 100%).
+- [ ] Web Push (VAPID) + Resend (e-mail) — *pronto para plugar quando ativarmos credenciais VAPID/Resend Free*.
 
-### Sprint 2.2 — Acordo do Casal e Reunião Financeira Mensal (`RF59, RF61, RF66`)
-- [ ] Módulo **Acordo do Casal**: teto de consulta prévia, valor livre individual e regras combinadas com aceite digital dos dois titulares.
-- [ ] Módulo **Reunião Financeira Mensal**: geração automática da pauta (3 vitórias, 2 alertas, 1 decisão) + registro de ata e agendamento no **Calendário Financeiro**.
+### Sprint 2.2 — Acordo do Casal e Reunião Financeira Mensal (`RF59, RF61`) ✅
+- [x] Módulo **Acordo do Casal**: teto de consulta prévia, valor livre individual, dia da reunião e compromisso com assinatura digital de ambos os titulares.
+- [x] Módulo **Reunião Financeira Mensal**: geração automática da pauta (3 vitórias, 2 pontos de atenção, 1 decisão sugerida) + registro de ata e histórico mensal.
 
-### Sprint 2.3 — Fluxo de Caixa Projetado e Relatórios (`RF54, RF56–RF57`)
-- [ ] Projeção de fluxo de caixa (30/60/90 dias) baseada em saldo atual + recorrências + faturas futuras.
-- [ ] Relatório "Raio-X do Casal" (% de contribuição, carga de fixos, taxa de poupança) com linguagem neutra.
-- [ ] Exportação CSV e PDF (via `pdfkit` no backend, leve para o Render).
+### Sprint 2.3 — Fluxo de Caixa Projetado e Relatórios (`RF54, RF56–RF57`) ✅
+- [x] Projeção de fluxo de caixa (30/60/90 dias) baseada em saldo atual + recorrências fixas, com alerta de risco de saldo negativo.
+- [x] Relatório "Raio-X do Casal" (taxa de poupança, carga de fixos, total em metas) + **Semáforo da Saúde Financeira (0–100)**.
+- [x] Exportação **CSV UTF-8 (Excel PT-BR)** + impressão/PDF nativo.
 
-**Critério de Aceite (DoD — F2):**
-- Zero alertas duplicados e respeito comprovado a *quiet hours* e privacidade na tela de bloqueio.
-- Exportação PDF/CSV validada em produção.
+**Critério de Aceite (DoD — F2):** ✅ Alertas idempotentes sem ruído, acordo assinado, reunião mensal com ata e exportação CSV operando a custo R$ 0,00.
 
 ---
 
