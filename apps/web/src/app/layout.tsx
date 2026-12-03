@@ -12,6 +12,11 @@ export const metadata: Metadata = {
   description:
     'Um único lugar onde o casal enxerga o todo, divide com justiça e combina o futuro — sem planilha e sem constrangimento.',
   applicationName: 'DuoZelo',
+  icons: {
+    icon: '/icon.svg',
+    shortcut: '/icon.svg',
+    apple: '/icon.svg',
+  },
 };
 
 export const viewport: Viewport = {
