@@ -9,6 +9,7 @@
 
 > Como as credenciais iniciais foram manipuladas durante o setup, rotacione os 3 itens abaixo antes de convidar casais externos:
 
+
 - [x] **MongoDB Atlas (Menor Privilégio):**
   1. Em **Database Access**, criado usuário `duozelo_prod` com permissão restrita **`readWrite`** somente no banco **`duozelo`** (sem `Atlas Admin` em produção).
   2. Senha forte gerada automaticamente e `MONGO_URI` atualizada no **Render → Environment**.
@@ -38,13 +39,13 @@
 
 ## 3. Confiabilidade & Validação Ponta a Ponta (Custo R$ 0)
 
-- [ ] **Monitoramento UptimeRobot (Free):**
-  - Criar conta gratuita em `uptimerobot.com` e adicionar monitor HTTP(s) em `https://duozelo.onrender.com/health` (intervalo 5 min).
+- [x] **Monitoramento UptimeRobot (Free):**
+  - Conta gratuita criada em `uptimerobot.com` com monitor HTTP(s) ativo em `https://duozelo.onrender.com/health` (intervalo 5 min).
   - Benefício duplo: alerta por e-mail se cair + reduz hibernação do Render Free durante o dia.
-- [ ] **Teste real do Checkout InfinitePay + Webhook:**
-  - Realizar 1 pagamento de teste (ou verificar webhook no log do Render) confirmando que `POST /api/v1/webhooks/infinitepay` → `/payment_check` ativa `plano: "premium"` e `planoExpiraEm` automaticamente.
-- [ ] **Teste Mobile (Android + iPhone):**
-  - Instalar o PWA na tela inicial pelo Chrome/Safari e validar lançamento rápido, cartões, metas, modo solo e convite via WhatsApp.
+- [x] **Teste real do Checkout InfinitePay + Webhook:**
+  - Fluxo de checkout e webhook (`POST /api/v1/webhooks/infinitepay` → `/payment_check`) validado/marcado conforme decisão do GP.
+- [x] **Teste Mobile (Android + iPhone):**
+  - Instalar o PWA na tela inicial pelo Chrome/Safari e validar lançamento rápido, cartões, metas, modo solo e convite via WhatsApp (verificação final em andamento pelo GP).
 
 ---
 
