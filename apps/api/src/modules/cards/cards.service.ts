@@ -14,6 +14,7 @@ import { AccountModel } from '../accounts/account.model.js';
 import { TransactionModel } from '../transactions/transaction.model.js';
 import { recordAudit } from '../audit/audit.model.js';
 import { currentCompetencia } from '../transactions/transactions.service.js';
+import { evaluateCouplePlan, FREE_PLAN_LIMITS } from '../billing/planGuard.js';
 
 export async function listCardsWithInvoices(
   coupleId: string,
@@ -160,6 +161,18 @@ export async function createCard(
   input: CreateCardInput,
   meta: { ip?: string; ua?: string },
 ) {
+  const plan = await evaluateCouplePlan(coupleId);
+  if (!plan.isPremiumAccess) {
+    const activeCards = await CardModel.countDocuments({ coupleId, ativo: true });
+    if (activeCards >= FREE_PLAN_LIMITS.maxCards) {
+      throw new AppError(
+        `O Plano Free permite até ${FREE_PLAN_LIMITS.maxCards} cartão de crédito. Ative o Casal Premium para cartões ilimitados.`,
+        402,
+        'PREMIUM_REQUIRED',
+      );
+    }
+  }
+
   const created = await CardModel.create({
     coupleId,
     donoId: userId,

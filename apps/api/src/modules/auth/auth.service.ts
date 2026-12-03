@@ -123,11 +123,13 @@ export async function registerUser(
       );
 
       const primeiroNome = input.nome.split(' ')[0] || 'Meu';
+      const trialExpiraEm = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
       const [couple] = await CoupleModel.create(
         [
           {
             nome: input.nomeEspaco || `Espaço de ${primeiroNome}`,
             modeloDivisao: '50-50',
+            trialExpiraEm,
           },
         ],
         { session },

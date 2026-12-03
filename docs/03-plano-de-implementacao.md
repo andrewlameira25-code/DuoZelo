@@ -109,8 +109,10 @@
 - [x] Módulo `debts` + motor puro `debt-engine.ts`: comparativo matemático **Bola de Neve × Avalanche** + alerta contra pagamento mínimo do cartão.
 - [x] Endpoint unificado `GET /dashboard/bootstrap` reduzindo 14+ requisições do `/app` para 1 única chamada HTTP (`RNF04`).
 
-### Sprint 3.3 — Monetização via InfinitePay (`RF67–RF68`) ✅
+### Sprint 3.3 — Monetização via InfinitePay, Feature Gating & Trial 14d (`RF67–RF68, RF70`) ✅
 - [x] Módulo `billing` integrado ao Checkout Integrado da **InfinitePay** (Passe Mensal 30d e Passe Anual 365d em PIX taxa zero ou Cartão 12x), com webhook + validação ativa obrigatória em `/payment_check` e liberação simultânea para ambos os titulares (`planoExpiraEm`).
+- [x] **Trial grátis de 14 dias (`trialExpiraEm`)** automático para novos espaços + **Feature Gating no backend (`planGuard.ts`)** impondo limites do Plano Free (2 contas, 1 cartão, 3 orçamentos, 1 meta, modelos básicos) e protegendo recursos Premium com HTTP `402`.
+- [x] Banner dinâmico de Trial/Free no `/app` + tabela comparativa **Free × Casal Premium** no `BillingCard` + suporte a `planoVitalicio` (Fundador).
 - [ ] PWA Offline com IndexedDB (`RNF07`), Login Google / 2FA (`RF02–RF03`) e Painel Admin SaaS (`RF69`) — *backlogged para pós-validação comercial*.
 
 **Critério de Aceite (DoD — F3):** ✅ Parcelamento, faturas, bola de neve/avalanche, CSV e integração InfinitePay validados em build e testes automatizados a custo R$ 0,00.

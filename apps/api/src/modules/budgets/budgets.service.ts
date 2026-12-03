@@ -5,6 +5,7 @@ import { buildVisibilityFilter } from '../../middlewares/tenantGuard.js';
 import { BudgetModel } from './budget.model.js';
 import { TransactionModel } from '../transactions/transaction.model.js';
 import { currentCompetencia } from '../transactions/transactions.service.js';
+import { evaluateCouplePlan, FREE_PLAN_LIMITS } from '../billing/planGuard.js';
 
 function getDaysRemainingInMonth(mes: string): number {
   const [y, m] = mes.split('-').map(Number);
@@ -90,6 +91,25 @@ export async function listBudgets(coupleId: string, userId: string, mesParam?: s
 export async function upsertBudget(coupleId: string, input: UpsertBudgetInput) {
   if (!mongoose.isValidObjectId(input.categoriaId)) {
     throw new AppError('Categoria inválida', 400, 'INVALID_CATEGORY_ID');
+  }
+
+  const plan = await evaluateCouplePlan(coupleId);
+  if (!plan.isPremiumAccess) {
+    const existing = await BudgetModel.exists({
+      coupleId,
+      mes: input.mes,
+      categoriaId: input.categoriaId,
+    });
+    if (!existing) {
+      const monthCount = await BudgetModel.countDocuments({ coupleId, mes: input.mes });
+      if (monthCount >= FREE_PLAN_LIMITS.maxBudgetsPerMonth) {
+        throw new AppError(
+          `O Plano Free permite até ${FREE_PLAN_LIMITS.maxBudgetsPerMonth} orçamentos por mês. Ative o Casal Premium para orçamentos ilimitados.`,
+          402,
+          'PREMIUM_REQUIRED',
+        );
+      }
+    }
   }
 
   const budget = await BudgetModel.findOneAndUpdate(

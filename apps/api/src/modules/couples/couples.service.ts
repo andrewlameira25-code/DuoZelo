@@ -8,6 +8,7 @@ import { InviteModel } from './invite.model.js';
 import { AccountModel } from '../accounts/account.model.js';
 import { TransactionModel } from '../transactions/transaction.model.js';
 import { recordAudit } from '../audit/audit.model.js';
+import { assertPremiumAccess, FREE_PLAN_LIMITS } from '../billing/planGuard.js';
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -76,6 +77,16 @@ export async function updateCouple(
   input: UpdateCoupleInput,
   meta: { ip?: string; ua?: string },
 ) {
+  if (
+    input.modeloDivisao &&
+    !(FREE_PLAN_LIMITS.allowedSplitModels as readonly string[]).includes(input.modeloDivisao)
+  ) {
+    await assertPremiumAccess(coupleId, `O modelo de divisão "${input.modeloDivisao}"`);
+  }
+  if (input.generosidadeAtiva === true) {
+    await assertPremiumAccess(coupleId, 'O Módulo Generosidade & Mordomia');
+  }
+
   const updatePayload: Record<string, unknown> = {};
   if (input.nome !== undefined) updatePayload.nome = input.nome;
   if (input.modeloDivisao !== undefined) updatePayload.modeloDivisao = input.modeloDivisao;

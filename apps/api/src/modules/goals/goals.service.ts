@@ -8,6 +8,7 @@ import { AppError } from '../../utils/appError.js';
 import { GoalModel } from './goal.model.js';
 import { ContributionModel } from './contribution.model.js';
 import { recordAudit } from '../audit/audit.model.js';
+import { evaluateCouplePlan, FREE_PLAN_LIMITS } from '../billing/planGuard.js';
 
 function monthsBetweenNowAnd(target: Date): number {
   const now = new Date();
@@ -99,6 +100,18 @@ export async function createGoal(
   input: CreateGoalInput,
   meta: { ip?: string; ua?: string },
 ) {
+  const plan = await evaluateCouplePlan(coupleId);
+  if (!plan.isPremiumAccess) {
+    const activeGoals = await GoalModel.countDocuments({ coupleId, status: 'ativa' });
+    if (activeGoals >= FREE_PLAN_LIMITS.maxActiveGoals) {
+      throw new AppError(
+        `O Plano Free permite até ${FREE_PLAN_LIMITS.maxActiveGoals} meta ativa. Ative o Casal Premium para metas ilimitadas.`,
+        402,
+        'PREMIUM_REQUIRED',
+      );
+    }
+  }
+
   const created = await GoalModel.create({
     coupleId,
     nome: input.nome,

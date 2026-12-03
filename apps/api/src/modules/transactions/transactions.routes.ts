@@ -8,6 +8,7 @@ import {
 import { authGuard } from '../../middlewares/authGuard.js';
 import { tenantGuard } from '../../middlewares/tenantGuard.js';
 import { validate } from '../../middlewares/validate.js';
+import { requirePremium } from '../billing/planGuard.js';
 import {
   addTransactionComment,
   createTransaction,
@@ -33,7 +34,11 @@ transactionsRouter.post('/', validate(createTransactionSchema), async (req, res)
   res.status(201).json(created);
 });
 
-transactionsRouter.post('/import', validate(importTransactionsSchema), async (req, res) => {
+transactionsRouter.post(
+  '/import',
+  requirePremium('A importação de extratos CSV'),
+  validate(importTransactionsSchema),
+  async (req, res) => {
   const result = await importTransactionsBatch(req.coupleId!, req.user!.id, req.body, {
     ip: req.ip,
     ua: req.headers['user-agent'],

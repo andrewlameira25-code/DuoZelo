@@ -12,6 +12,8 @@ const coupleSchema = new Schema(
     dataInicio: { type: Date },
     plano: { type: String, enum: ['free', 'premium'], default: 'free' },
     planoExpiraEm: { type: Date },
+    trialExpiraEm: { type: Date },
+    planoVitalicio: { type: Boolean, default: false },
     generosidadeAtiva: { type: Boolean, default: false },
     status: { type: String, enum: ['ativo', 'dissolvido'], default: 'ativo' },
     acordo: {

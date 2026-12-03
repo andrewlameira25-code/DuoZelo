@@ -461,7 +461,12 @@ export interface BillingStatusResponse {
   provider: 'infinitepay';
   gatewayConfigurado: boolean;
   plano: 'free' | 'premium';
+  statusEfetivo?: 'premium' | 'trial' | 'free';
+  isPremiumAccess?: boolean;
+  vitalicio?: boolean;
+  diasRestantesTrial?: number;
   planoExpiraEm: string | null;
+  trialExpiraEm?: string | null;
   ofertas: {
     mensal: { titulo: string; valorCentavos: number; dias: number };
     anual: { titulo: string; valorCentavos: number; dias: number };

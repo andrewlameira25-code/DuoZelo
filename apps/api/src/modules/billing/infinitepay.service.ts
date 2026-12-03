@@ -6,6 +6,7 @@ import { logger } from '../../utils/logger.js';
 import { CoupleModel } from '../couples/couple.model.js';
 import { PaymentOrderModel } from './paymentOrder.model.js';
 import { recordAudit } from '../audit/audit.model.js';
+import { evaluateCouplePlan, FREE_PLAN_LIMITS } from './planGuard.js';
 
 const PLANOS_INFINITEPAY = {
   mensal: {
@@ -32,18 +33,7 @@ export function isInfinitePayConfigured(): boolean {
 }
 
 export async function getBillingStatus(coupleId: string) {
-  const couple = await CoupleModel.findById(coupleId).lean<{
-    plano: 'free' | 'premium';
-    planoExpiraEm?: Date;
-  } | null>();
-
-  if (!couple) {
-    throw new AppError('Espaço não encontrado', 404, 'COUPLE_NOT_FOUND');
-  }
-
-  const agora = Date.now();
-  const expiraMs = couple.planoExpiraEm ? new Date(couple.planoExpiraEm).getTime() : 0;
-  const premiumAtivo = couple.plano === 'premium' && (!couple.planoExpiraEm || expiraMs > agora);
+  const plan = await evaluateCouplePlan(coupleId);
 
   const orders = await PaymentOrderModel.find({ coupleId })
     .sort({ createdAt: -1 })
@@ -63,8 +53,14 @@ export async function getBillingStatus(coupleId: string) {
   return {
     provider: 'infinitepay',
     gatewayConfigurado: isInfinitePayConfigured(),
-    plano: premiumAtivo ? 'premium' : 'free',
-    planoExpiraEm: couple.planoExpiraEm ? couple.planoExpiraEm.toISOString() : null,
+    plano: plan.statusEfetivo === 'premium' ? 'premium' : 'free',
+    statusEfetivo: plan.statusEfetivo,
+    isPremiumAccess: plan.isPremiumAccess,
+    vitalicio: plan.vitalicio,
+    diasRestantesTrial: plan.diasRestantesTrial,
+    planoExpiraEm: plan.planoExpiraEm,
+    trialExpiraEm: plan.trialExpiraEm,
+    limitesFree: FREE_PLAN_LIMITS,
     ofertas: {
       mensal: PLANOS_INFINITEPAY.mensal,
       anual: PLANOS_INFINITEPAY.anual,

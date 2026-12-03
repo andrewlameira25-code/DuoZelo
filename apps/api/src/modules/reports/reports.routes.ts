@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authGuard } from '../../middlewares/authGuard.js';
 import { tenantGuard } from '../../middlewares/tenantGuard.js';
+import { requirePremium } from '../billing/planGuard.js';
 import {
   exportTransactionsCsv,
   getCashflowProjection,
@@ -23,7 +24,7 @@ reportsRouter.get('/xray', async (req, res) => {
   res.json(xray);
 });
 
-reportsRouter.get('/export.csv', async (req, res) => {
+reportsRouter.get('/export.csv', requirePremium('A exportação CSV'), async (req, res) => {
   const competencia =
     typeof req.query.competencia === 'string' ? req.query.competencia : undefined;
   const { filename, content } = await exportTransactionsCsv(

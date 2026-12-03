@@ -3,6 +3,7 @@ import { saveMeetingSchema, updateAgreementSchema } from '@duozelo/shared';
 import { authGuard } from '../../middlewares/authGuard.js';
 import { tenantGuard } from '../../middlewares/tenantGuard.js';
 import { validate } from '../../middlewares/validate.js';
+import { requirePremium } from '../billing/planGuard.js';
 import {
   generateMonthlyAgenda,
   getAgreement,
@@ -23,6 +24,7 @@ meetingsRouter.get('/agreement', async (req, res) => {
 
 meetingsRouter.patch(
   '/agreement',
+  requirePremium('O Acordo do Casal'),
   validate(updateAgreementSchema),
   async (req, res) => {
     const agreement = await updateAgreement(req.coupleId!, req.user!.id, req.body, {
@@ -33,7 +35,7 @@ meetingsRouter.patch(
   },
 );
 
-meetingsRouter.post('/agreement/sign', async (req, res) => {
+meetingsRouter.post('/agreement/sign', requirePremium('A assinatura do Acordo'), async (req, res) => {
   const agreement = await signAgreement(req.coupleId!, req.user!.id);
   res.json(agreement);
 });
@@ -50,7 +52,7 @@ meetingsRouter.get('/', async (req, res) => {
   res.json({ atas });
 });
 
-meetingsRouter.post('/', validate(saveMeetingSchema), async (req, res) => {
+meetingsRouter.post('/', requirePremium('O registro de atas mensais'), validate(saveMeetingSchema), async (req, res) => {
   const saved = await saveMeetingMinute(req.coupleId!, req.user!.id, req.body);
   res.status(201).json(saved);
 });

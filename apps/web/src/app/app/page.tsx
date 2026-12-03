@@ -474,6 +474,42 @@ export default function AppDashboardPage() {
           </div>
         )}
 
+        {billing?.statusEfetivo === 'trial' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-900">
+            <span>
+              <strong>Trial Casal Premium ativo:</strong> faltam{' '}
+              <strong>
+                {billing.diasRestantesTrial}{' '}
+                {billing.diasRestantesTrial === 1 ? 'dia' : 'dias'}
+              </strong>{' '}
+              de acesso completo liberado para vocês dois.
+            </span>
+            <button
+              type="button"
+              onClick={() => setTab('config')}
+              className="rounded-lg bg-sky-800 px-3 py-1 font-semibold text-white hover:bg-sky-900"
+            >
+              Ver planos
+            </button>
+          </div>
+        )}
+
+        {billing?.statusEfetivo === 'free' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+            <span>
+              <strong>Plano Free:</strong> até 2 contas, 1 cartão, 3 orçamentos e 1 meta.
+              Ative o Casal Premium para liberar tudo para os dois titulares.
+            </span>
+            <button
+              type="button"
+              onClick={() => setTab('config')}
+              className="rounded-lg bg-brand-700 px-3 py-1 font-semibold text-white hover:bg-brand-800"
+            >
+              Assinar Premium
+            </button>
+          </div>
+        )}
+
         {feedback && (
           <div className="rounded-xl border border-brand-100 bg-brand-50 px-4 py-3 text-xs font-medium text-brand-800">
             {feedback}

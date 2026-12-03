@@ -3,6 +3,7 @@ import { createGenerositySchema } from '@duozelo/shared';
 import { authGuard } from '../../middlewares/authGuard.js';
 import { tenantGuard } from '../../middlewares/tenantGuard.js';
 import { validate } from '../../middlewares/validate.js';
+import { requirePremium } from '../billing/planGuard.js';
 import {
   createGenerosity,
   deleteGenerosity,
@@ -20,7 +21,7 @@ generosityRouter.get('/', async (req, res) => {
   res.json(result);
 });
 
-generosityRouter.post('/', validate(createGenerositySchema), async (req, res) => {
+generosityRouter.post('/', requirePremium('O Módulo Generosidade'), validate(createGenerositySchema), async (req, res) => {
   const created = await createGenerosity(req.coupleId!, req.user!.id, req.body);
   res.status(201).json(created);
 });

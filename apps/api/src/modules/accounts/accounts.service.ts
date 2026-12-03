@@ -3,6 +3,7 @@ import type { CreateAccountInput, UpdateAccountInput } from '@duozelo/shared';
 import { AppError } from '../../utils/appError.js';
 import { AccountModel } from './account.model.js';
 import { recordAudit } from '../audit/audit.model.js';
+import { evaluateCouplePlan, FREE_PLAN_LIMITS } from '../billing/planGuard.js';
 
 interface PopulatedAccount {
   _id: mongoose.Types.ObjectId;
@@ -59,6 +60,18 @@ export async function createAccount(
   input: CreateAccountInput,
   meta: { ip?: string; ua?: string },
 ) {
+  const plan = await evaluateCouplePlan(coupleId);
+  if (!plan.isPremiumAccess) {
+    const activeCount = await AccountModel.countDocuments({ coupleId, ativa: true });
+    if (activeCount >= FREE_PLAN_LIMITS.maxAccounts) {
+      throw new AppError(
+        `O Plano Free permite até ${FREE_PLAN_LIMITS.maxAccounts} contas bancárias. Ative o Casal Premium para contas ilimitadas.`,
+        402,
+        'PREMIUM_REQUIRED',
+      );
+    }
+  }
+
   const created = await AccountModel.create({
     coupleId,
     donoId: userId,
