@@ -98,6 +98,7 @@ export default function AppDashboardPage() {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>('extrato');
   const [user, setUser] = useState<UserSummary | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [couples, setCouples] = useState<CoupleSummary[]>([]);
   const [activeCouple, setActiveCouple] = useState<CoupleDetails | null>(null);
 
@@ -186,6 +187,9 @@ export default function AppDashboardPage() {
         );
         setUser(me.user);
         setCouples(me.couples);
+        apiFetch<{ isAdmin: boolean }>('/api/v1/admin/me')
+          .then((res) => setIsAdmin(Boolean(res.isAdmin)))
+          .catch(() => setIsAdmin(false));
         if (me.couples[0]) {
           const cid = me.couples[0].coupleId;
           const params = new URLSearchParams(window.location.search);
@@ -421,6 +425,16 @@ export default function AppDashboardPage() {
                 data={notifications}
                 onRefresh={refreshAll}
               />
+            )}
+
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                title="Painel Administrativo"
+              >
+                Admin
+              </Link>
             )}
 
             <button

@@ -43,6 +43,8 @@ async function issueSessionTokens(
     ua: meta.ua,
   });
 
+  await UserModel.updateOne({ _id: userId }, { $set: { ultimoLoginEm: new Date() } });
+
   return { accessToken, refreshToken: rawRefreshToken };
 }
 

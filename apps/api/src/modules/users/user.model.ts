@@ -15,6 +15,7 @@ const userSchema = new Schema(
     quietStart: { type: String, default: '22:00' },
     quietEnd: { type: String, default: '07:00' },
     verificadoEm: { type: Date },
+    ultimoLoginEm: { type: Date, index: true },
     deletadoEm: { type: Date },
   },
   { timestamps: true },

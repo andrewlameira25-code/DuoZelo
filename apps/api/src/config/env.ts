@@ -16,6 +16,7 @@ const envSchema = z.object({
   INFINITEPAY_API_KEY: z.string().trim().optional(),
   APP_PUBLIC_URL: z.string().trim().default('https://duo-zelo.vercel.app'),
   API_PUBLIC_URL: z.string().trim().default('https://duozelo.onrender.com'),
+  ADMIN_EMAILS: z.string().trim().default('andrewlameira30@gmail.com'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -29,5 +30,8 @@ export const env = {
   ...parsed.data,
   corsOrigins: parsed.data.CORS_ORIGIN.split(',')
     .map((origin) => origin.trim())
+    .filter(Boolean),
+  adminEmails: parsed.data.ADMIN_EMAILS.split(',')
+    .map((email) => email.trim().toLowerCase())
     .filter(Boolean),
 };

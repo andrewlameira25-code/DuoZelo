@@ -23,6 +23,7 @@ const auditSchema = new Schema(
 );
 
 auditSchema.index({ coupleId: 1, createdAt: -1 });
+auditSchema.index({ acao: 1, createdAt: -1 });
 
 export const AuditModel = mongoose.models.Audit || mongoose.model('Audit', auditSchema);
 
