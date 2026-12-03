@@ -9,16 +9,15 @@
 
 > Como as credenciais iniciais foram manipuladas durante o setup, rotacione os 3 itens abaixo antes de convidar casais externos:
 
-- [ ] **MongoDB Atlas (Menor Privilégio):**
-  1. Em **Database Access**, crie um novo usuário (ex.: `duozelo_prod`) com permissão restrita **`readWrite`** somente no banco **`duozelo`** (não usar `Atlas Admin` em produção).
-  2. Gere uma senha forte nova e atualize `MONGO_URI` no **Render → Environment**.
-  3. Remova o usuário antigo após confirmar `/health` retornando `"connected": true`.
-- [ ] **Chaves JWT no Render:**
-  1. Substitua `JWT_ACCESS_SECRET` e `JWT_REFRESH_SECRET` no Render por novas strings aleatórias de ≥ 48 caracteres.
-  2. Salve e aguarde o redeploy (sessões antigas serão invalidadas com segurança).
-- [ ] **Chave InfinitePay:**
-  1. No app/painel da InfinitePay (*Vendas → Checkout → Configurações*), gere uma nova chave `inchk_...`, atualize `INFINITEPAY_API_KEY` no Render e revogue a chave antiga.
-
+- [x] **MongoDB Atlas (Menor Privilégio):**
+  1. Em **Database Access**, criado usuário `duozelo_prod` com permissão restrita **`readWrite`** somente no banco **`duozelo`** (sem `Atlas Admin` em produção).
+  2. Senha forte gerada automaticamente e `MONGO_URI` atualizada no **Render → Environment**.
+  3. Usuário antigo removido após confirmar `/health` retornando `"connected": true`.
+- [x] **Chaves JWT no Render:**
+  1. `JWT_ACCESS_SECRET` e `JWT_REFRESH_SECRET` substituídas no Render por strings aleatórias de 96 caracteres.
+  2. Redeploy validado com invalidação segura das sessões antigas.
+- [x] **Chave InfinitePay:**
+  1. Nova chave `inchk_...` gerada, `INFINITEPAY_API_KEY` atualizada no Render e chave antiga revogada.
 ---
 
 ## 2. Conformidade LGPD, Regulatório (`RNF03`) & Página de Vendas
