@@ -19,7 +19,7 @@ const transactionSchema = new Schema(
     descricao: { type: String, trim: true, default: '' },
     parcelaN: { type: Number },
     parcelaTotal: { type: Number },
-    importHash: { type: String, sparse: true },
+    importHash: { type: String },
     visibilidade: { type: String, enum: VISIBILIDADES, default: 'compartilhada' },
     deletedAt: { type: Date },
   },
@@ -29,7 +29,13 @@ const transactionSchema = new Schema(
 transactionSchema.index({ coupleId: 1, data: -1 });
 transactionSchema.index({ coupleId: 1, competencia: 1 });
 transactionSchema.index({ contaId: 1, data: -1 });
-transactionSchema.index({ coupleId: 1, importHash: 1 }, { unique: true, sparse: true });
+transactionSchema.index(
+  { coupleId: 1, importHash: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { importHash: { $type: 'string' } },
+  },
+);
 
 export type TransactionDocument = InferSchemaType<typeof transactionSchema>;
 

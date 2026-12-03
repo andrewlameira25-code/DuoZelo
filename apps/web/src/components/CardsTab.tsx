@@ -44,6 +44,7 @@ export function CardsTab({
   const [buyParcelas, setBuyParcelas] = useState('1');
   const [buyCatId, setBuyCatId] = useState('');
   const [buying, setBuying] = useState(false);
+  const [buyError, setBuyError] = useState<string | null>(null);
 
   const [payAccountId, setPayAccountId] = useState(usableAccounts[0]?.id ?? '');
   const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
@@ -82,8 +83,12 @@ export function CardsTab({
   async function handleCardPurchase(e: FormEvent, cardId: string) {
     e.preventDefault();
     const val = Number(buyValorStr.replace(/\./g, '').replace(',', '.'));
-    if (!Number.isFinite(val) || val <= 0) return;
+    if (!Number.isFinite(val) || val <= 0) {
+      setBuyError('Informe um valor válido maior que zero.');
+      return;
+    }
     setBuying(true);
+    setBuyError(null);
     setMsg(null);
     try {
       const res = await apiFetch<{ parcelasGeradas: number }>(
@@ -108,7 +113,10 @@ export function CardsTab({
         `Compra registrada em ${res.parcelasGeradas}x! O saldo bancário só será debitado ao pagar a fatura (RN03).`,
       );
     } catch (err) {
-      setMsg(err instanceof ApiClientError ? err.message : 'Erro ao lançar compra no cartão.');
+      const texto =
+        err instanceof ApiClientError ? err.message : 'Erro ao lançar compra no cartão.';
+      setBuyError(texto);
+      setMsg(texto);
     } finally {
       setBuying(false);
     }
@@ -359,10 +367,18 @@ export function CardsTab({
                           ))}
                         </select>
                       </div>
+                      {buyError && (
+                        <p className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-medium text-rose-700">
+                          {buyError}
+                        </p>
+                      )}
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
-                          onClick={() => setBuyCardId(null)}
+                          onClick={() => {
+                            setBuyCardId(null);
+                            setBuyError(null);
+                          }}
                           className="text-xs text-slate-500 hover:underline"
                         >
                           Cancelar
