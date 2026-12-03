@@ -20,13 +20,15 @@ const PLANOS_INFINITEPAY = {
   },
 } as const;
 
-const INFINITEPAY_CHECKOUT_URL =
+const INFINITEPAY_APIKEY_CHECKOUT_URL = 'https://api.checkout.infinitepay.io/links';
+const INFINITEPAY_APIKEY_CHECK_URL = 'https://api.checkout.infinitepay.io/payment_check';
+const INFINITEPAY_PUBLIC_CHECKOUT_URL =
   'https://api.checkout.infinitepay.io/invoices/public/checkout/links';
-const INFINITEPAY_CHECK_URL =
+const INFINITEPAY_PUBLIC_CHECK_URL =
   'https://api.checkout.infinitepay.io/invoices/public/checkout/payment_check';
 
 export function isInfinitePayConfigured(): boolean {
-  return Boolean(env.INFINITEPAY_HANDLE);
+  return Boolean(env.INFINITEPAY_API_KEY || env.INFINITEPAY_HANDLE);
 }
 
 export async function getBillingStatus(coupleId: string) {
@@ -84,9 +86,9 @@ export async function createInfinitePayCheckout(
   userId: string,
   input: CreateCheckoutInput,
 ) {
-  if (!env.INFINITEPAY_HANDLE) {
+  if (!isInfinitePayConfigured()) {
     throw new AppError(
-      'Gateway InfinitePay ainda não configurado. Defina INFINITEPAY_HANDLE nas variáveis de ambiente do Render.',
+      'Gateway InfinitePay ainda não configurado. Defina INFINITEPAY_API_KEY (ou INFINITEPAY_HANDLE) nas variáveis de ambiente do Render.',
       503,
       'INFINITEPAY_NOT_CONFIGURED',
     );
@@ -98,8 +100,12 @@ export async function createInfinitePayCheckout(
   const appBase = env.APP_PUBLIC_URL.replace(/\/$/, '');
   const apiBase = env.API_PUBLIC_URL.replace(/\/$/, '');
 
-  const payload = {
-    handle: env.INFINITEPAY_HANDLE,
+  const usingApiKey = Boolean(env.INFINITEPAY_API_KEY);
+  const endpoint = usingApiKey
+    ? INFINITEPAY_APIKEY_CHECKOUT_URL
+    : INFINITEPAY_PUBLIC_CHECKOUT_URL;
+
+  const payload: Record<string, unknown> = {
     order_nsu: orderNsu,
     redirect_url: `${appBase}/app?pagamento=retorno&order_nsu=${orderNsu}`,
     webhook_url: `${apiBase}/api/v1/webhooks/infinitepay`,
@@ -112,6 +118,10 @@ export async function createInfinitePayCheckout(
     ],
   };
 
+  if (env.INFINITEPAY_HANDLE) {
+    payload.handle = env.INFINITEPAY_HANDLE;
+  }
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
@@ -119,7 +129,7 @@ export async function createInfinitePayCheckout(
     headers['X-Api-Key'] = env.INFINITEPAY_API_KEY;
   }
 
-  const response = await fetch(INFINITEPAY_CHECKOUT_URL, {
+  const response = await fetch(endpoint, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload),
@@ -181,14 +191,21 @@ export async function verifyAndActivateOrder(params: {
     return { paid: true, alreadyProcessed: true };
   }
 
-  if (!env.INFINITEPAY_HANDLE) {
+  if (!isInfinitePayConfigured()) {
     throw new AppError('InfinitePay não configurada', 503, 'INFINITEPAY_NOT_CONFIGURED');
   }
 
+  const usingApiKey = Boolean(env.INFINITEPAY_API_KEY);
+  const checkEndpoint = usingApiKey
+    ? INFINITEPAY_APIKEY_CHECK_URL
+    : INFINITEPAY_PUBLIC_CHECK_URL;
+
   const checkPayload: Record<string, string> = {
-    handle: env.INFINITEPAY_HANDLE,
     order_nsu: order.orderNsu,
   };
+  if (env.INFINITEPAY_HANDLE) {
+    checkPayload.handle = env.INFINITEPAY_HANDLE;
+  }
   if (params.transactionNsu || order.transactionNsu) {
     checkPayload.transaction_nsu = params.transactionNsu || order.transactionNsu!;
   }
@@ -201,7 +218,7 @@ export async function verifyAndActivateOrder(params: {
     headers['X-Api-Key'] = env.INFINITEPAY_API_KEY;
   }
 
-  const res = await fetch(INFINITEPAY_CHECK_URL, {
+  const res = await fetch(checkEndpoint, {
     method: 'POST',
     headers,
     body: JSON.stringify(checkPayload),

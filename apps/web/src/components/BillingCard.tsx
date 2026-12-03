@@ -72,7 +72,7 @@ export function BillingCard({ coupleId, billing }: BillingCardProps) {
       {!billing?.gatewayConfigurado && (
         <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
           Integração InfinitePay pronta no código. Para ativar links reais, adicione{' '}
-          <code className="font-mono font-bold">INFINITEPAY_HANDLE</code> nas variáveis de
+          <code className="font-mono font-bold">INFINITEPAY_API_KEY</code> nas variáveis de
           ambiente do Render.
         </p>
       )}

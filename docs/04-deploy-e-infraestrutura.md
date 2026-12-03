@@ -79,8 +79,8 @@ A integração usa o **Checkout Integrado da InfinitePay** no modelo **Passe Men
 ### Variáveis de Ambiente no Render para ativar o checkout real
 | Variável | Descrição | Exemplo |
 |---|---|---|
-| `INFINITEPAY_HANDLE` | Sua InfiniteTag (sem o `$`) | `duozelo` |
-| `INFINITEPAY_API_KEY` | *(Opcional)* API Key se utilizada pela conta | `...` |
+| `INFINITEPAY_API_KEY` | Chave do Checkout Integrado (`inchk_...`) enviada no header `X-Api-Key` | `inchk_...` |
+| `INFINITEPAY_HANDLE` | *(Opcional quando usa `inchk_`)* Sua InfiniteTag sem o `$` | `duozelo` |
 | `APP_PUBLIC_URL` | URL pública do frontend para retorno pós-pagamento | `https://duo-zelo.vercel.app` |
 | `API_PUBLIC_URL` | URL pública da API para receber webhooks | `https://duozelo.onrender.com` |
 
