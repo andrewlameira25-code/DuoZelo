@@ -121,15 +121,23 @@ export function DebtsAndImportTab({
   }
 
   const dividas = debtsData?.dividas ?? [];
-  const simulacaoLocal = compararEstrategiasDividas(
-    dividas.map((d) => ({
-      id: d.id,
-      credor: d.credor,
-      saldo: d.saldo,
-      jurosAm: d.jurosAm,
-      parcelaMinima: d.parcelaMinima,
-    })),
-    extraReais * 100,
+  const dividasEngineInput = dividas.map((d) => ({
+    id: d.id,
+    credor: d.credor,
+    saldo: d.saldo,
+    jurosAm: d.jurosAm,
+    parcelaMinima: d.parcelaMinima,
+  }));
+  const simulacaoLocal = compararEstrategiasDividas(dividasEngineInput, extraReais * 100);
+  const simulacaoSemExtra = compararEstrategiasDividas(dividasEngineInput, 0);
+
+  const economiaJurosDoExtra = Math.max(
+    0,
+    simulacaoSemExtra.avalanche.totalJurosPagos - simulacaoLocal.avalanche.totalJurosPagos,
+  );
+  const mesesGanhosDoExtra = Math.max(
+    0,
+    simulacaoSemExtra.avalanche.mesesParaQuitar - simulacaoLocal.avalanche.mesesParaQuitar,
   );
 
   const totalMinimos = dividas.reduce((s, d) => s + d.parcelaMinima, 0);
@@ -362,6 +370,27 @@ export function DebtsAndImportTab({
                 onChange={(e) => setExtraReais(Number(e.target.value))}
                 className="mt-2 w-full accent-brand-700"
               />
+
+              {extraReais > 0 && (economiaJurosDoExtra > 0 || mesesGanhosDoExtra > 0) && (
+                <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-xs text-brand-900">
+                  Pagando <strong>+{formatarBRL(extraReais * 100)}/mês</strong> extras, vocês
+                  economizam <strong>{formatarBRL(economiaJurosDoExtra)} em juros</strong>
+                  {mesesGanhosDoExtra > 0 && (
+                    <>
+                      {' '}
+                      e quitam{' '}
+                      <strong>
+                        {mesesGanhosDoExtra}{' '}
+                        {mesesGanhosDoExtra === 1 ? 'mês antes' : 'meses antes'}
+                      </strong>
+                    </>
+                  )}{' '}
+                  em comparação a pagar apenas o mínimo (
+                  {formatarBRL(simulacaoSemExtra.avalanche.totalJurosPagos)} de juros em{' '}
+                  {simulacaoSemExtra.avalanche.mesesParaQuitar}{' '}
+                  {simulacaoSemExtra.avalanche.mesesParaQuitar === 1 ? 'mês' : 'meses'}).
+                </div>
+              )}
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-sand-200 bg-white p-3.5 text-xs">
