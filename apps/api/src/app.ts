@@ -20,6 +20,9 @@ import { goalsRouter } from './modules/goals/goals.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { meetingsRouter } from './modules/meetings/meetings.routes.js';
 import { reportsRouter } from './modules/reports/reports.routes.js';
+import { cardsRouter } from './modules/cards/cards.routes.js';
+import { debtsRouter } from './modules/debts/debts.routes.js';
+import { billingRouter, billingWebhookRouter } from './modules/billing/billing.routes.js';
 
 export function createApp() {
   const app = express();
@@ -57,7 +60,7 @@ export function createApp() {
   app.get('/api/v1', (_req, res) => {
     res.json({
       nome: 'DuoZelo API',
-      versao: '2.0.0-phase2',
+      versao: '3.0.0-phase3',
       status: 'operacional',
     });
   });
@@ -75,6 +78,10 @@ export function createApp() {
   app.use('/api/v1/couples/:coupleId/notifications', notificationsRouter);
   app.use('/api/v1/couples/:coupleId/meetings', meetingsRouter);
   app.use('/api/v1/couples/:coupleId/reports', reportsRouter);
+  app.use('/api/v1/couples/:coupleId/cards', cardsRouter);
+  app.use('/api/v1/couples/:coupleId/debts', debtsRouter);
+  app.use('/api/v1/couples/:coupleId/billing', billingRouter);
+  app.use('/api/v1/webhooks', billingWebhookRouter);
   app.use('/api/v1/invites', invitesRouter);
 
   app.use((_req, _res, next) => {

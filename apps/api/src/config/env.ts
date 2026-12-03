@@ -12,6 +12,10 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z
     .string()
     .min(32, 'JWT_REFRESH_SECRET deve ter pelo menos 32 caracteres'),
+  INFINITEPAY_HANDLE: z.string().trim().optional(),
+  INFINITEPAY_API_KEY: z.string().trim().optional(),
+  APP_PUBLIC_URL: z.string().trim().default('https://duo-zelo.vercel.app'),
+  API_PUBLIC_URL: z.string().trim().default('https://duozelo.onrender.com'),
 });
 
 const parsed = envSchema.safeParse(process.env);

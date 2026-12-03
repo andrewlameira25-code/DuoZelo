@@ -378,3 +378,105 @@ export interface CoupleXRayResponse {
   metasAtivas: number;
   totalAcumuladoMetas: number;
 }
+
+export interface CardItem {
+  id: string;
+  nome: string;
+  bandeira: string;
+  ultimosDigitos: string | null;
+  limite: number;
+  limiteUsado: number;
+  limiteDisponivel: number;
+  diaFechamento: number;
+  diaVencimento: number;
+  visibilidade: string;
+  donoNome: string;
+  isOwner: boolean;
+  faturaMes: {
+    id: string;
+    competencia: string;
+    valor: number;
+    status: string;
+    vencimento: string;
+    pagaEm: string | null;
+  } | null;
+}
+
+export interface CardsResponse {
+  competencia: string;
+  cartoes: CardItem[];
+}
+
+export interface DebtItem {
+  id: string;
+  credor: string;
+  saldo: number;
+  jurosAm: number;
+  parcelaMinima: number;
+  parcelasRestantes: number | null;
+  estrategia: string;
+}
+
+export interface DebtsResponse {
+  totalDividas: number;
+  alertaRotativo: boolean;
+  dividas: DebtItem[];
+  simulacao: {
+    extraMensal: number;
+    bolaDeNeve: {
+      mesesParaQuitar: number;
+      totalJurosPagos: number;
+      ordemPrioridade: string[];
+      quitavel: boolean;
+    };
+    avalanche: {
+      mesesParaQuitar: number;
+      totalJurosPagos: number;
+      ordemPrioridade: string[];
+      quitavel: boolean;
+    };
+    jurosEconomizadosAvalanche: number;
+    mesesEconomizadosAvalanche: number;
+  };
+}
+
+export interface BillingStatusResponse {
+  provider: 'infinitepay';
+  gatewayConfigurado: boolean;
+  plano: 'free' | 'premium';
+  planoExpiraEm: string | null;
+  ofertas: {
+    mensal: { titulo: string; valorCentavos: number; dias: number };
+    anual: { titulo: string; valorCentavos: number; dias: number };
+  };
+  pedidosRecentes: Array<{
+    orderNsu: string;
+    planoTipo: string;
+    valorCentavos: number;
+    status: string;
+    checkoutUrl: string | null;
+    pagoEm: string | null;
+  }>;
+}
+
+export interface BootstrapResponse {
+  competencia: string;
+  couple: CoupleDetails;
+  accounts: AccountsResponse;
+  categories: CategoryItem[];
+  transactions: TransactionsResponse;
+  analytics: AnalyticsResponse;
+  settlement: SettlementSummaryResponse;
+  budgets: BudgetsResponse;
+  recurrings: RecurringItem[];
+  goals: GoalItem[];
+  notifications: NotificationsResponse;
+  agreement: AgreementResponse;
+  agenda: MeetingAgendaResponse;
+  atas: MeetingMinuteItem[];
+  cashflow: CashflowProjectionResponse;
+  xray: CoupleXRayResponse;
+  cards: CardsResponse;
+  debts: DebtsResponse;
+  billing: BillingStatusResponse;
+}

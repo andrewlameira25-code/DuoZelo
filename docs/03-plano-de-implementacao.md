@@ -96,32 +96,24 @@
 
 ---
 
-## FASE 3 — Escala, Cartões, Dívidas, PWA Offline & Monetização (4 semanas)
+## FASE 3 — Escala, Cartões, Dívidas, Importação CSV & InfinitePay ✅
 
-**Objetivo:** Fechar lacunas de uso diário real no Brasil (cartão de crédito, parcelamento, dívidas) e habilitar receita recorrente.
+**Objetivo:** Fechar lacunas de uso diário real no Brasil (cartão de crédito, parcelamento, dívidas, CSV) e habilitar monetização via InfinitePay (custo fixo R$ 0).
 
-### Sprint 3.1 — Cartões de Crédito, Faturas e Parcelamento (`RF14, RF18, RF27, RN03`)
-- [ ] Módulo `cards` + `invoices`: cálculo automático da competência da fatura com base no `diaFechamento`.
-- [ ] Parcelamento gerando N lançamentos vinculados às faturas futuras em transação ACID.
-- [ ] Conciliação/pagamento de fatura gerando transferência automática da conta escolhida.
+### Sprint 3.1 — Cartões de Crédito, Faturas e Parcelamento (`RF14, RF18, RF27, RN03`) ✅
+- [x] Motor puro `invoice-engine.ts` em `@duozelo/shared` (fechamento, virada de ano/fevereiro, parcelamento em centavos inteiros) com testes unitários.
+- [x] Módulo `cards` + `invoices`: compras no crédito (1x a 48x) sem debitar saldo bancário no ato (`RN03`) + conciliação/pagamento de fatura em transação ACID (`RF27`).
 
-### Sprint 3.2 — Importação CSV/OFX, Anexos e Dívidas (`RF20–RF21, RF42–RF44, RF46`)
-- [ ] Upload de comprovantes via Cloudinary (signed URLs) com limite de tamanho/tipo.
-- [ ] Importador CSV e OFX (`ofx-js`) com mapeamento de colunas e detecção de duplicatas por hash `(coupleId, contaId, data, valor, descricao)`.
-- [ ] Módulo `debts`: cadastro de dívidas + comparativo matemático **Bola de Neve × Avalanche** + gráfico de evolução do patrimônio líquido.
+### Sprint 3.2 — Importação CSV, Dívidas e Otimização (`RF21, RF42–RF44, RNF04`) ✅
+- [x] Importador CSV (`POST /transactions/import`) com detecção automática de duplicatas via hash determinístico (`importHash`).
+- [x] Módulo `debts` + motor puro `debt-engine.ts`: comparativo matemático **Bola de Neve × Avalanche** + alerta contra pagamento mínimo do cartão.
+- [x] Endpoint unificado `GET /dashboard/bootstrap` reduzindo 14+ requisições do `/app` para 1 única chamada HTTP (`RNF04`).
 
-### Sprint 3.3 — PWA Offline e Segurança Avançada (`RF02–RF03, RNF07`)
-- [ ] Service Worker (Serwist) + fila offline em IndexedDB para registrar lançamentos sem internet com `clientMutationId` idempotente.
-- [ ] Login Google + 2FA opcional (TOTP).
+### Sprint 3.3 — Monetização via InfinitePay (`RF67–RF68`) ✅
+- [x] Módulo `billing` integrado ao Checkout Integrado da **InfinitePay** (Passe Mensal 30d e Passe Anual 365d em PIX taxa zero ou Cartão 12x), com webhook + validação ativa obrigatória em `/payment_check` e liberação simultânea para ambos os titulares (`planoExpiraEm`).
+- [ ] PWA Offline com IndexedDB (`RNF07`), Login Google / 2FA (`RF02–RF03`) e Painel Admin SaaS (`RF69`) — *backlogged para pós-validação comercial*.
 
-### Sprint 3.4 — Monetização e Painel Admin (`RF67–RF70`)
-- [ ] Integração de assinatura única por casal (Stripe / Asaas / Mercado Pago) com webhooks idempotentes e feature gating (Free × Premium).
-- [ ] Painel Admin com métricas de ativação a dois (D7), retenção, churn e suporte com dados financeiros mascarados.
-
-**Critério de Aceite (DoD — F3):**
-- Parcelamento e fechamento de fatura auditados por testes unitários (incluindo virada de ano e fevereiro).
-- Lançamento offline sincroniza sem duplicidade ao reconectar.
-- Assinatura única libera acesso Premium para ambos os titulares.
+**Critério de Aceite (DoD — F3):** ✅ Parcelamento, faturas, bola de neve/avalanche, CSV e integração InfinitePay validados em build e testes automatizados a custo R$ 0,00.
 
 ---
 

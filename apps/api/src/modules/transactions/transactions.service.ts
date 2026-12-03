@@ -1,9 +1,15 @@
+import crypto from 'node:crypto';
 import mongoose from 'mongoose';
-import type { CreateTransactionInput, ListTransactionsQuery } from '@duozelo/shared';
+import type {
+  CreateTransactionInput,
+  ImportTransactionsInput,
+  ListTransactionsQuery,
+} from '@duozelo/shared';
 import { AppError } from '../../utils/appError.js';
 import { buildVisibilityFilter } from '../../middlewares/tenantGuard.js';
 import { AccountModel } from '../accounts/account.model.js';
 import { CategoryModel } from '../categories/category.model.js';
+import { InvoiceModel } from '../cards/invoice.model.js';
 import { TransactionModel } from './transaction.model.js';
 import { recordAudit } from '../audit/audit.model.js';
 
@@ -267,23 +273,29 @@ export async function deleteTransaction(
         throw new AppError('Sem permissão para excluir este lançamento', 403, 'FORBIDDEN_TX');
       }
 
-      // RN01: exclusão lógica + estorno atômico do saldo
+      // RN01: exclusão lógica + estorno atômico do saldo (conta ou fatura)
       tx.deletedAt = new Date();
       await tx.save({ session });
 
-      if (tx.tipo === 'despesa') {
+      if (tx.faturaId) {
+        await InvoiceModel.updateOne(
+          { _id: tx.faturaId },
+          { $inc: { valor: -tx.valor } },
+          { session },
+        );
+      } else if (tx.tipo === 'despesa' && tx.contaId) {
         await AccountModel.updateOne(
           { _id: tx.contaId },
           { $inc: { saldoAtual: tx.valor } },
           { session },
         );
-      } else if (tx.tipo === 'receita') {
+      } else if (tx.tipo === 'receita' && tx.contaId) {
         await AccountModel.updateOne(
           { _id: tx.contaId },
           { $inc: { saldoAtual: -tx.valor } },
           { session },
         );
-      } else if (tx.tipo === 'transferencia' && tx.contaDestinoId) {
+      } else if (tx.tipo === 'transferencia' && tx.contaId && tx.contaDestinoId) {
         await AccountModel.updateOne(
           { _id: tx.contaId },
           { $inc: { saldoAtual: tx.valor } },
@@ -309,4 +321,128 @@ export async function deleteTransaction(
     ip: meta.ip,
     ua: meta.ua,
   });
+}
+
+/**
+ * Importação em lote (CSV — RF21) com detecção automática de duplicatas via hash determinístico.
+ */
+export async function importTransactionsBatch(
+  coupleId: string,
+  userId: string,
+  input: ImportTransactionsInput,
+  meta: { ip?: string; ua?: string },
+) {
+  if (!mongoose.isValidObjectId(input.contaId)) {
+    throw new AppError('Conta inválida', 400, 'INVALID_ACCOUNT_ID');
+  }
+
+  const conta = await AccountModel.findOne({
+    _id: input.contaId,
+    coupleId,
+    ativa: true,
+  }).lean<{ _id: mongoose.Types.ObjectId; donoId: mongoose.Types.ObjectId; visibilidade: string } | null>();
+
+  if (!conta) {
+    throw new AppError('Conta não encontrada', 404, 'ACCOUNT_NOT_FOUND');
+  }
+
+  if (conta.visibilidade !== 'compartilhada' && conta.donoId.toString() !== userId) {
+    throw new AppError('Sem permissão para importar nesta conta', 403, 'FORBIDDEN_ACCOUNT');
+  }
+
+  const visibilidadeTx = conta.visibilidade === 'compartilhada' ? 'compartilhada' : 'privada';
+
+  const candidates = input.itens.map((item) => {
+    const hash = crypto
+      .createHash('sha256')
+      .update(
+        `${coupleId}|${input.contaId}|${item.data}|${item.tipo}|${item.valor}|${item.descricao.toLowerCase()}`,
+      )
+      .digest('hex');
+
+    return {
+      ...item,
+      importHash: hash,
+      competencia: item.data.slice(0, 7),
+    };
+  });
+
+  const existingHashes = new Set(
+    (
+      await TransactionModel.find({
+        coupleId,
+        importHash: { $in: candidates.map((c) => c.importHash) },
+        deletedAt: { $exists: false },
+      })
+        .select('importHash')
+        .lean<Array<{ importHash: string }>>()
+    ).map((d) => d.importHash),
+  );
+
+  // Também remove duplicatas dentro do próprio arquivo CSV
+  const seenInBatch = new Set<string>();
+  const novos = candidates.filter((c) => {
+    if (existingHashes.has(c.importHash) || seenInBatch.has(c.importHash)) return false;
+    seenInBatch.add(c.importHash);
+    return true;
+  });
+
+  const duplicados = candidates.length - novos.length;
+
+  if (novos.length === 0) {
+    return { importados: 0, duplicadosIgnorados: duplicados };
+  }
+
+  const deltaSaldo = novos.reduce(
+    (sum, item) => sum + (item.tipo === 'receita' ? item.valor : -item.valor),
+    0,
+  );
+
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      await TransactionModel.insertMany(
+        novos.map((item) => ({
+          coupleId,
+          contaId: conta._id,
+          autorId: userId,
+          pagadorId: userId,
+          tipo: item.tipo,
+          escopo: input.escopoPadrao,
+          valor: item.valor,
+          data: new Date(`${item.data}T12:00:00Z`),
+          competencia: item.competencia,
+          categoriaId:
+            item.categoriaId && mongoose.isValidObjectId(item.categoriaId)
+              ? item.categoriaId
+              : undefined,
+          descricao: item.descricao,
+          importHash: item.importHash,
+          visibilidade: visibilidadeTx,
+        })),
+        { session },
+      );
+
+      await AccountModel.updateOne(
+        { _id: conta._id },
+        { $inc: { saldoAtual: deltaSaldo } },
+        { session },
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  await recordAudit({
+    coupleId,
+    userId,
+    entidade: 'Transaction',
+    entidadeId: conta._id.toString(),
+    acao: 'create',
+    diff: { importacaoCsv: true, importados: novos.length, duplicadosIgnorados: duplicados },
+    ip: meta.ip,
+    ua: meta.ua,
+  });
+
+  return { importados: novos.length, duplicadosIgnorados: duplicados };
 }

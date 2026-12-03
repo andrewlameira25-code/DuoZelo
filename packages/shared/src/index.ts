@@ -1,6 +1,8 @@
 export * from './constants/domain.js';
 export * from './utils/money.js';
 export * from './domain/split-engine.js';
+export * from './domain/invoice-engine.js';
+export * from './domain/debt-engine.js';
 export * from './schemas/auth.js';
 export * from './schemas/couple.js';
 export * from './schemas/account.js';
@@ -11,3 +13,4 @@ export * from './schemas/budget.js';
 export * from './schemas/recurring.js';
 export * from './schemas/goal.js';
 export * from './schemas/phase2.js';
+export * from './schemas/phase3.js';

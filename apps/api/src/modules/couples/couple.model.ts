@@ -11,6 +11,7 @@ const coupleSchema = new Schema(
     },
     dataInicio: { type: Date },
     plano: { type: String, enum: ['free', 'premium'], default: 'free' },
+    planoExpiraEm: { type: Date },
     status: { type: String, enum: ['ativo', 'dissolvido'], default: 'ativo' },
     acordo: {
       tetoConsultaPrevia: { type: Number, default: 30000, min: 0 }, // R$ 300,00 em centavos

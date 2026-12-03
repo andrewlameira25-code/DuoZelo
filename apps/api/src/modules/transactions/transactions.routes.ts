@@ -1,11 +1,16 @@
 import { Router } from 'express';
-import { createTransactionSchema, listTransactionsQuerySchema } from '@duozelo/shared';
+import {
+  createTransactionSchema,
+  importTransactionsSchema,
+  listTransactionsQuerySchema,
+} from '@duozelo/shared';
 import { authGuard } from '../../middlewares/authGuard.js';
 import { tenantGuard } from '../../middlewares/tenantGuard.js';
 import { validate } from '../../middlewares/validate.js';
 import {
   createTransaction,
   deleteTransaction,
+  importTransactionsBatch,
   listTransactions,
 } from './transactions.service.js';
 
@@ -24,6 +29,14 @@ transactionsRouter.post('/', validate(createTransactionSchema), async (req, res)
     ua: req.headers['user-agent'],
   });
   res.status(201).json(created);
+});
+
+transactionsRouter.post('/import', validate(importTransactionsSchema), async (req, res) => {
+  const result = await importTransactionsBatch(req.coupleId!, req.user!.id, req.body, {
+    ip: req.ip,
+    ua: req.headers['user-agent'],
+  });
+  res.status(201).json(result);
 });
 
 transactionsRouter.delete('/:transactionId', async (req, res) => {

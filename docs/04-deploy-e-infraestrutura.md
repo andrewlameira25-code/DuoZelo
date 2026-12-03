@@ -69,3 +69,21 @@ Por padrão, o Atlas libera apenas o IP local da sua máquina. Como o Render uti
 ```text
 CORS_ORIGIN=http://localhost:3000,https://duo-zelo.vercel.app
 ```
+
+---
+
+## 4. Gateway de Pagamentos — InfinitePay (Opcional / Custo Fixo R$ 0)
+
+A integração usa o **Checkout Integrado da InfinitePay** no modelo **Passe Mensal (30d — R$ 19,90)** e **Passe Anual (365d — R$ 179,00, parcelável em até 12x)** com PIX taxa zero.
+
+### Variáveis de Ambiente no Render para ativar o checkout real
+| Variável | Descrição | Exemplo |
+|---|---|---|
+| `INFINITEPAY_HANDLE` | Sua InfiniteTag (sem o `$`) | `duozelo` |
+| `INFINITEPAY_API_KEY` | *(Opcional)* API Key se utilizada pela conta | `...` |
+| `APP_PUBLIC_URL` | URL pública do frontend para retorno pós-pagamento | `https://duo-zelo.vercel.app` |
+| `API_PUBLIC_URL` | URL pública da API para receber webhooks | `https://duozelo.onrender.com` |
+
+### Segurança do Webhook InfinitePay
+- Endpoint configurado automaticamente nos links gerados: `POST https://duozelo.onrender.com/api/v1/webhooks/infinitepay`.
+- Como a InfinitePay não assina criptograficamente o webhook, nossa API **sempre** faz validação ativa em `POST https://api.checkout.infinitepay.io/invoices/public/checkout/payment_check` confirmando `paid: true` antes de liberar o plano `premium` para o casal.

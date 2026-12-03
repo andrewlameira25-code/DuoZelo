@@ -24,15 +24,18 @@ import {
   ApiClientError,
   setAccessToken,
   type AccountItem,
-  type AccountsResponse,
   type AgreementResponse,
   type AnalyticsResponse,
+  type BillingStatusResponse,
+  type BootstrapResponse,
   type BudgetsResponse,
+  type CardsResponse,
   type CashflowProjectionResponse,
   type CategoryItem,
   type CoupleDetails,
   type CoupleSummary,
   type CoupleXRayResponse,
+  type DebtsResponse,
   type GoalItem,
   type MeetingAgendaResponse,
   type MeetingMinuteItem,
@@ -40,7 +43,6 @@ import {
   type RecurringItem,
   type SettlementSummaryResponse,
   type TransactionItem,
-  type TransactionsResponse,
   type UserSummary,
 } from '@/lib/api';
 import { AccountModal } from '@/components/AccountModal';
@@ -52,6 +54,9 @@ import { GoalsTab } from '@/components/GoalsTab';
 import { NotificationsBell } from '@/components/NotificationsBell';
 import { ReportsTab } from '@/components/ReportsTab';
 import { RelationshipTab } from '@/components/RelationshipTab';
+import { CardsTab } from '@/components/CardsTab';
+import { DebtsAndImportTab } from '@/components/DebtsAndImportTab';
+import { BillingCard } from '@/components/BillingCard';
 
 const LABELS_MODELOS: Record<ModeloDivisao, string> = {
   junto: 'Tudo junto (100% comum)',
@@ -62,7 +67,16 @@ const LABELS_MODELOS: Record<ModeloDivisao, string> = {
   hibrido: 'Híbrido (essenciais comuns)',
 };
 
-type TabKey = 'extrato' | 'acertos' | 'orcamento' | 'metas' | 'relatorios' | 'reuniao' | 'config';
+type TabKey =
+  | 'extrato'
+  | 'cartoes'
+  | 'acertos'
+  | 'orcamento'
+  | 'metas'
+  | 'dividas'
+  | 'relatorios'
+  | 'reuniao'
+  | 'config';
 
 function getCurrentMonth(): string {
   const now = new Date();
@@ -94,6 +108,9 @@ export default function AppDashboardPage() {
   const [atas, setAtas] = useState<MeetingMinuteItem[]>([]);
   const [cashflow, setCashflow] = useState<CashflowProjectionResponse | null>(null);
   const [xray, setXray] = useState<CoupleXRayResponse | null>(null);
+  const [cardsData, setCardsData] = useState<CardsResponse | null>(null);
+  const [debtsData, setDebtsData] = useState<DebtsResponse | null>(null);
+  const [billing, setBilling] = useState<BillingStatusResponse | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [showAccountModal, setShowAccountModal] = useState(false);
@@ -109,76 +126,36 @@ export default function AppDashboardPage() {
       const qs = new URLSearchParams({ competencia: month });
       if (escopo !== 'todos') qs.set('escopo', escopo);
 
-      const [
-        accRes,
-        catRes,
-        txRes,
-        anaRes,
-        setRes,
-        budRes,
-        recRes,
-        goalRes,
-        notRes,
-        agrRes,
-        ageRes,
-        atasRes,
-        cfRes,
-        xrRes,
-      ] = await Promise.all([
-        apiFetch<AccountsResponse>(`/api/v1/couples/${coupleId}/accounts`),
-        apiFetch<{ categorias: CategoryItem[] }>(`/api/v1/couples/${coupleId}/categories`),
-        apiFetch<TransactionsResponse>(
-          `/api/v1/couples/${coupleId}/transactions?${qs.toString()}`,
-        ),
-        apiFetch<AnalyticsResponse>(
-          `/api/v1/couples/${coupleId}/dashboard/analytics?competencia=${month}`,
-        ),
-        apiFetch<SettlementSummaryResponse>(
-          `/api/v1/couples/${coupleId}/settlements/summary?competencia=${month}`,
-        ),
-        apiFetch<BudgetsResponse>(
-          `/api/v1/couples/${coupleId}/budgets?mes=${month}`,
-        ),
-        apiFetch<{ recorrencias: RecurringItem[] }>(
-          `/api/v1/couples/${coupleId}/recurrings`,
-        ),
-        apiFetch<{ metas: GoalItem[] }>(`/api/v1/couples/${coupleId}/goals`),
-        apiFetch<NotificationsResponse>(`/api/v1/couples/${coupleId}/notifications`),
-        apiFetch<AgreementResponse>(`/api/v1/couples/${coupleId}/meetings/agreement`),
-        apiFetch<MeetingAgendaResponse>(
-          `/api/v1/couples/${coupleId}/meetings/agenda?competencia=${month}`,
-        ),
-        apiFetch<{ atas: MeetingMinuteItem[] }>(`/api/v1/couples/${coupleId}/meetings`),
-        apiFetch<CashflowProjectionResponse>(`/api/v1/couples/${coupleId}/reports/cashflow`),
-        apiFetch<CoupleXRayResponse>(
-          `/api/v1/couples/${coupleId}/reports/xray?competencia=${month}`,
-        ),
-      ]);
+      const data = await apiFetch<BootstrapResponse>(
+        `/api/v1/couples/${coupleId}/dashboard/bootstrap?${qs.toString()}`,
+      );
 
-      setSaldoConsolidado(accRes.saldoConsolidado);
-      setAccounts(accRes.contas);
-      setCategories(catRes.categorias);
-      setResumoMes(txRes.resumo);
-      setTransactions(txRes.transacoes);
-      setAnalytics(anaRes);
-      setSettlement(setRes);
-      setBudgets(budRes);
-      setRecurrings(recRes.recorrencias);
-      setGoals(goalRes.metas);
-      setNotifications(notRes);
-      setAgreement(agrRes);
-      setAgenda(ageRes);
-      setAtas(atasRes.atas);
-      setCashflow(cfRes);
-      setXray(xrRes);
+      setActiveCouple(data.couple);
+      setSaldoConsolidado(data.accounts.saldoConsolidado);
+      setAccounts(data.accounts.contas);
+      setCategories(data.categories);
+      setResumoMes(data.transactions.resumo);
+      setTransactions(data.transactions.transacoes);
+      setAnalytics(data.analytics);
+      setSettlement(data.settlement);
+      setBudgets(data.budgets);
+      setRecurrings(data.recurrings);
+      setGoals(data.goals);
+      setNotifications(data.notifications);
+      setAgreement(data.agreement);
+      setAgenda(data.agenda);
+      setAtas(data.atas);
+      setCashflow(data.cashflow);
+      setXray(data.xray);
+      setCardsData(data.cards);
+      setDebtsData(data.debts);
+      setBilling(data.billing);
     },
     [],
   );
 
   const loadCoupleWorkspace = useCallback(
     async (coupleId: string, month = competencia, escopo = escopoFiltro) => {
-      const details = await apiFetch<CoupleDetails>(`/api/v1/couples/${coupleId}`);
-      setActiveCouple(details);
       await loadFinanceData(coupleId, month, escopo);
     },
     [competencia, escopoFiltro, loadFinanceData],
@@ -193,7 +170,29 @@ export default function AppDashboardPage() {
         setUser(me.user);
         setCouples(me.couples);
         if (me.couples[0]) {
-          await loadCoupleWorkspace(me.couples[0].coupleId);
+          const cid = me.couples[0].coupleId;
+          const params = new URLSearchParams(window.location.search);
+          const orderNsu = params.get('order_nsu');
+          if (params.get('pagamento') === 'retorno' && orderNsu) {
+            try {
+              const check = await apiFetch<{ paid: boolean }>(
+                `/api/v1/couples/${cid}/billing/verify/${orderNsu}`,
+                {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    transactionNsu: params.get('transaction_nsu') || undefined,
+                    slug: params.get('slug') || undefined,
+                  }),
+                },
+              );
+              if (check.paid) {
+                setFeedback('🎉 Pagamento confirmado pela InfinitePay! Plano Casal Premium ativado.');
+              }
+            } catch {
+              // Ignora se ainda pendente
+            }
+          }
+          await loadCoupleWorkspace(cid);
         }
       } catch {
         router.replace('/login');
@@ -360,9 +359,11 @@ export default function AppDashboardPage() {
           {(
             [
               { key: 'extrato', label: 'Visão Geral' },
+              { key: 'cartoes', label: `Cartões (${cardsData?.cartoes.length ?? 0})` },
               { key: 'acertos', label: 'Acertos' },
               { key: 'orcamento', label: 'Orçamento & Fixas' },
               { key: 'metas', label: `Metas (${goals.length})` },
+              { key: 'dividas', label: 'Dívidas & CSV' },
               { key: 'relatorios', label: 'Relatórios' },
               { key: 'reuniao', label: 'Reunião & Acordo' },
               { key: 'config', label: `Contas & Casal (${accounts.length})` },
@@ -574,6 +575,17 @@ export default function AppDashboardPage() {
           </div>
         )}
 
+        {tab === 'cartoes' && activeCouple && (
+          <CardsTab
+            coupleId={activeCouple.id}
+            competencia={competencia}
+            cardsData={cardsData}
+            accounts={accounts}
+            categories={categories}
+            onRefresh={refreshAll}
+          />
+        )}
+
         {tab === 'acertos' && activeCouple && (
           <SettlementsTab
             coupleId={activeCouple.id}
@@ -600,6 +612,15 @@ export default function AppDashboardPage() {
           <GoalsTab coupleId={activeCouple.id} goals={goals} onRefresh={refreshAll} />
         )}
 
+        {tab === 'dividas' && activeCouple && (
+          <DebtsAndImportTab
+            coupleId={activeCouple.id}
+            debtsData={debtsData}
+            accounts={accounts}
+            onRefresh={refreshAll}
+          />
+        )}
+
         {tab === 'relatorios' && activeCouple && (
           <ReportsTab
             coupleId={activeCouple.id}
@@ -623,6 +644,8 @@ export default function AppDashboardPage() {
 
         {tab === 'config' && activeCouple && (
           <div className="space-y-6">
+            <BillingCard coupleId={activeCouple.id} billing={billing} />
+
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-slate-900">Contas do Espaço</h2>
