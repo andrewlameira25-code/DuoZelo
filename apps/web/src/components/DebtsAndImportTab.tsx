@@ -3,12 +3,16 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertTriangle,
+  CheckCircle2,
   Flame,
+  ListChecks,
   Loader2,
+  Pencil,
   Plus,
   Snowflake,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   compararEstrategiasDividas,
@@ -19,6 +23,7 @@ import {
   apiFetch,
   ApiClientError,
   type AccountItem,
+  type DebtItem,
   type DebtsResponse,
 } from '@/lib/api';
 
@@ -85,6 +90,7 @@ export function DebtsAndImportTab({
 }: DebtsAndImportTabProps) {
   const usableAccounts = accounts.filter((a) => a.podeVerExtrato);
 
+  const [editingDebtId, setEditingDebtId] = useState<string | null>(null);
   const [credor, setCredor] = useState('');
   const [saldoStr, setSaldoStr] = useState('');
   const [jurosStr, setJurosStr] = useState('');
@@ -96,6 +102,23 @@ export function DebtsAndImportTab({
   const [csvRows, setCsvRows] = useState<ParsedCsvRow[]>([]);
   const [importing, setImporting] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+
+  function startEditDebt(d: DebtItem) {
+    setEditingDebtId(d.id);
+    setCredor(d.credor);
+    setSaldoStr((d.saldo / 100).toFixed(2).replace('.', ','));
+    setJurosStr(String(d.jurosAm).replace('.', ','));
+    setParcelaStr((d.parcelaMinima / 100).toFixed(2).replace('.', ','));
+    setMsg(null);
+  }
+
+  function cancelEditDebt() {
+    setEditingDebtId(null);
+    setCredor('');
+    setSaldoStr('');
+    setJurosStr('');
+    setParcelaStr('');
+  }
 
   const dividas = debtsData?.dividas ?? [];
   const simulacaoLocal = compararEstrategiasDividas(
@@ -109,7 +132,13 @@ export function DebtsAndImportTab({
     extraReais * 100,
   );
 
-  async function handleCreateDebt(e: FormEvent) {
+  const totalMinimos = dividas.reduce((s, d) => s + d.parcelaMinima, 0);
+  const prioritariaAvalanche = [...dividas].sort(
+    (a, b) => b.jurosAm - a.jurosAm || a.saldo - b.saldo,
+  )[0];
+  const dividaMaiorJuro = [...dividas].sort((a, b) => b.jurosAm - a.jurosAm)[0];
+
+  async function handleSaveDebt(e: FormEvent) {
     e.preventDefault();
     const saldo = Number(saldoStr.replace(/\./g, '').replace(',', '.'));
     const juros = Number((jurosStr || '0').replace(',', '.'));
@@ -121,23 +150,32 @@ export function DebtsAndImportTab({
     setSavingDebt(true);
     setMsg(null);
     try {
-      await apiFetch(`/api/v1/couples/${coupleId}/debts`, {
-        method: 'POST',
-        body: JSON.stringify({
-          credor,
-          saldo: reaisParaCentavos(saldo),
-          jurosAm: Math.max(0, juros),
-          parcelaMinima: reaisParaCentavos(parcela),
-        }),
-      });
-      setCredor('');
-      setSaldoStr('');
-      setJurosStr('');
-      setParcelaStr('');
-      await onRefresh();
-      setMsg('Dívida adicionada ao plano de quitação.');
+      const payload = {
+        credor,
+        saldo: reaisParaCentavos(saldo),
+        jurosAm: Math.max(0, juros),
+        parcelaMinima: reaisParaCentavos(parcela),
+      };
+
+      if (editingDebtId) {
+        await apiFetch(`/api/v1/couples/${coupleId}/debts/${editingDebtId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+        cancelEditDebt();
+        await onRefresh();
+        setMsg('Dívida atualizada e simulação recalculada.');
+      } else {
+        await apiFetch(`/api/v1/couples/${coupleId}/debts`, {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        cancelEditDebt();
+        await onRefresh();
+        setMsg('Dívida adicionada ao plano de quitação.');
+      }
     } catch (err) {
-      setMsg(err instanceof ApiClientError ? err.message : 'Erro ao cadastrar dívida.');
+      setMsg(err instanceof ApiClientError ? err.message : 'Erro ao salvar dívida.');
     } finally {
       setSavingDebt(false);
     }
@@ -215,7 +253,7 @@ export function DebtsAndImportTab({
           )}
         </div>
 
-        <form onSubmit={handleCreateDebt} className="mt-4 grid gap-2 sm:grid-cols-5">
+        <form onSubmit={handleSaveDebt} className="mt-4 grid gap-2 sm:grid-cols-5">
           <input
             type="text"
             required
@@ -250,14 +288,26 @@ export function DebtsAndImportTab({
             placeholder="Parcela mín. R$"
             className="rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-brand-600"
           />
-          <button
-            type="submit"
-            disabled={savingDebt}
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-brand-700 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Adicionar
-          </button>
+          <div className="flex gap-1.5">
+            {editingDebtId && (
+              <button
+                type="button"
+                onClick={cancelEditDebt}
+                className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-2.5 py-2 text-xs text-slate-600 hover:bg-slate-50"
+                title="Cancelar edição"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={savingDebt}
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-brand-700 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {editingDebtId ? 'Atualizar' : 'Adicionar'}
+            </button>
+          </div>
         </form>
 
         {dividas.length > 0 && (
@@ -271,14 +321,23 @@ export function DebtsAndImportTab({
                       Juros: {d.jurosAm}% a.m. · Mínimo: {formatarBRL(d.parcelaMinima)}/mês
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2.5">
                     <span className="font-extrabold text-rose-600">
                       {formatarBRL(d.saldo)}
                     </span>
                     <button
                       type="button"
+                      onClick={() => startEditDebt(d)}
+                      className="text-slate-400 hover:text-brand-700"
+                      title="Editar dívida"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => void handleDeleteDebt(d.id)}
                       className="text-slate-400 hover:text-rose-600"
+                      title="Excluir dívida"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -309,7 +368,10 @@ export function DebtsAndImportTab({
                   <p className="flex items-center gap-1.5 font-bold text-slate-900">
                     <Snowflake className="h-4 w-4 text-sky-600" /> Bola de Neve (menor saldo)
                   </p>
-                  <p className="mt-1.5 text-slate-600">
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Quita a menor dívida primeiro para dar alívio e motivação rápida.
+                  </p>
+                  <p className="mt-1.5 text-slate-700">
                     Prazo: <strong>{simulacaoLocal.bolaDeNeve.mesesParaQuitar} meses</strong> ·
                     Juros: <strong>{formatarBRL(simulacaoLocal.bolaDeNeve.totalJurosPagos)}</strong>
                   </p>
@@ -322,15 +384,83 @@ export function DebtsAndImportTab({
                   <p className="flex items-center gap-1.5 font-bold text-brand-900">
                     <Flame className="h-4 w-4 text-orange-600" /> Avalanche (maior juros)
                   </p>
+                  <p className="mt-1 text-[11px] text-slate-600">
+                    Ataca a taxa mais cara primeiro para pagar menos juros no total.
+                  </p>
                   <p className="mt-1.5 text-slate-700">
                     Prazo: <strong>{simulacaoLocal.avalanche.mesesParaQuitar} meses</strong> ·
                     Juros: <strong>{formatarBRL(simulacaoLocal.avalanche.totalJurosPagos)}</strong>
                   </p>
                   <p className="mt-1 text-[11px] font-semibold text-brand-800">
-                    Economia de juros: {formatarBRL(simulacaoLocal.jurosEconomizadosAvalanche)}
+                    {dividas.length === 1
+                      ? 'Com 1 dívida, as estratégias são iguais — o ganho vem do valor extra ou renegociação.'
+                      : `Economia de juros: ${formatarBRL(simulacaoLocal.jurosEconomizadosAvalanche)}`}
                   </p>
                 </div>
               </div>
+
+              {prioritariaAvalanche && (
+                <div className="mt-4 rounded-xl border border-brand-200 bg-white p-4 text-xs">
+                  <div className="flex items-center gap-2 font-bold text-brand-900">
+                    <ListChecks className="h-4 w-4 text-brand-700" />
+                    O que fazer este mês (Plano de Ação Passo a Passo)
+                  </div>
+                  <ol className="mt-2.5 space-y-2 text-slate-700">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
+                      <span>
+                        <strong>Passo 1 — Evite multas:</strong> mantenha em dia o mínimo de
+                        todas as dívidas (total de{' '}
+                        <strong>{formatarBRL(totalMinimos)}/mês</strong>).
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
+                      <span>
+                        <strong>
+                          Passo 2 — Ataque “{prioritariaAvalanche.credor}” primeiro:
+                        </strong>{' '}
+                        junte a parcela mínima ({formatarBRL(prioritariaAvalanche.parcelaMinima)})
+                        + o extra de {formatarBRL(extraReais * 100)} e pague{' '}
+                        <strong>
+                          {formatarBRL(
+                            prioritariaAvalanche.parcelaMinima + extraReais * 100,
+                          )}
+                        </strong>{' '}
+                        nesta dívida este mês.
+                      </span>
+                    </li>
+                    {dividaMaiorJuro && dividaMaiorJuro.jurosAm >= 8 && (
+                      <li className="flex items-start gap-2">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+                        <span>
+                          <strong>Passo 3 — Renegocie os juros altos:</strong>{' '}
+                          {dividaMaiorJuro.credor} está cobrando{' '}
+                          <strong>{dividaMaiorJuro.jurosAm}% a.m.</strong> Abra o app do credor
+                          e tente trocar por um parcelamento fixo com taxa menor ou desconto à
+                          vista, e pause novas compras nesse cartão até zerar.
+                        </span>
+                      </li>
+                    )}
+                    {dividas.length > 1 && (
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
+                        <span>
+                          <strong>Passo final — Efeito cascata:</strong> assim que quitar “
+                          {prioritariaAvalanche.credor}”, pegue os{' '}
+                          <strong>
+                            {formatarBRL(
+                              prioritariaAvalanche.parcelaMinima + extraReais * 100,
+                            )}
+                            /mês
+                          </strong>{' '}
+                          que vão sobrar e jogue inteiro na próxima dívida da fila!
+                        </span>
+                      </li>
+                    )}
+                  </ol>
+                </div>
+              )}
             </div>
           </div>
         )}
