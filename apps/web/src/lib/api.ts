@@ -110,6 +110,7 @@ export interface CoupleSummary {
   plano: string;
   papel: string;
   cotaPercentual: number;
+  membrosCount?: number;
 }
 
 export interface AuthResponse {

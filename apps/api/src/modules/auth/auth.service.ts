@@ -51,8 +51,24 @@ export async function getUserCouples(userId: string) {
     .populate('coupleId')
     .lean();
 
-  return vinculos
-    .filter((v) => v.coupleId && (v.coupleId as { status?: string }).status === 'ativo')
+  const ativos = vinculos.filter(
+    (v) => v.coupleId && (v.coupleId as { status?: string }).status === 'ativo',
+  );
+
+  const coupleIds = ativos.map(
+    (v) => (v.coupleId as { _id: mongoose.Types.ObjectId })._id,
+  );
+
+  const counts = await CoupleUserModel.aggregate<{
+    _id: mongoose.Types.ObjectId;
+    total: number;
+  }>([
+    { $match: { coupleId: { $in: coupleIds }, ativo: true } },
+    { $group: { _id: '$coupleId', total: { $sum: 1 } } },
+  ]);
+  const countMap = new Map(counts.map((c) => [c._id.toString(), c.total]));
+
+  return ativos
     .map((v) => {
       const couple = v.coupleId as {
         _id: mongoose.Types.ObjectId;
@@ -61,16 +77,21 @@ export async function getUserCouples(userId: string) {
         plano: string;
         acordo?: { tetoConsultaPrevia?: number; valorLivreIndividual?: number };
       };
+      const cid = couple._id.toString();
+      const membrosCount = countMap.get(cid) ?? 1;
       return {
-        coupleId: couple._id.toString(),
+        coupleId: cid,
         nome: couple.nome,
         modeloDivisao: couple.modeloDivisao,
         plano: couple.plano,
         papel: v.papel,
         cotaPercentual: v.cotaPercentual,
+        membrosCount,
         acordo: couple.acordo,
       };
-    });
+    })
+    // Sempre prioriza espaços com 2 titulares (Casal Vinculado) como padrão
+    .sort((a, b) => b.membrosCount - a.membrosCount);
 }
 
 export async function registerUser(

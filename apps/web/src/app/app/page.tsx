@@ -13,6 +13,7 @@ import {
   Loader2,
   LogOut,
   MessageCircle,
+  Pencil,
   Plus,
   Scale,
   Send,
@@ -126,6 +127,7 @@ export default function AppDashboardPage() {
 
   const [loading, setLoading] = useState(true);
   const [showAccountModal, setShowAccountModal] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<AccountItem | null>(null);
   const [showTxModal, setShowTxModal] = useState(false);
   const [savingModel, setSavingModel] = useState(false);
   const [creatingInvite, setCreatingInvite] = useState(false);
@@ -260,6 +262,27 @@ export default function AppDashboardPage() {
         ? 'Módulo Generosidade / Mordomia ativado no menu superior!'
         : 'Módulo Generosidade ocultado.',
     );
+  }
+
+  async function handleArchiveAccount(acc: AccountItem) {
+    if (!activeCouple) return;
+    if (
+      !window.confirm(
+        `Arquivar a conta "${acc.nome}"? Ela sairá da lista e do saldo consolidado, mantendo o histórico antigo.`,
+      )
+    ) {
+      return;
+    }
+    setFeedback(null);
+    try {
+      await apiFetch(`/api/v1/couples/${activeCouple.id}/accounts/${acc.id}`, {
+        method: 'DELETE',
+      });
+      await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
+      setFeedback(`Conta "${acc.nome}" arquivada com sucesso.`);
+    } catch (err) {
+      setFeedback(err instanceof ApiClientError ? err.message : 'Erro ao arquivar conta.');
+    }
   }
 
   async function handleDeleteTx(txId: string) {
@@ -442,7 +465,10 @@ export default function AppDashboardPage() {
                     : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
                 }`}
               >
-                {c.nome}
+                {c.nome}{' '}
+                <span className="opacity-75">
+                  ({(c.membrosCount ?? 1) >= 2 ? 'Casal' : 'Solo'})
+                </span>
               </button>
             ))}
           </div>
@@ -824,9 +850,34 @@ export default function AppDashboardPage() {
                             {acc.tipo} · {acc.donoNome}
                           </p>
                         </div>
-                        <span className="rounded-full bg-sand-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
-                          {acc.visibilidade}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-full bg-sand-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+                            {acc.visibilidade}
+                          </span>
+                          {(acc.isOwner || acc.visibilidade === 'compartilhada') && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingAccount(acc);
+                                setShowAccountModal(true);
+                              }}
+                              className="rounded-lg p-1 text-slate-400 hover:bg-sand-100 hover:text-brand-700"
+                              title="Editar conta"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {acc.isOwner && (
+                            <button
+                              type="button"
+                              onClick={() => void handleArchiveAccount(acc)}
+                              className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              title="Arquivar / excluir conta"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                       <p className="mt-4 text-lg font-extrabold text-slate-900">
                         {formatarBRL(acc.saldoAtual)}
@@ -947,10 +998,17 @@ export default function AppDashboardPage() {
       {showAccountModal && activeCouple && (
         <AccountModal
           coupleId={activeCouple.id}
-          onClose={() => setShowAccountModal(false)}
+          editingAccount={editingAccount}
+          onClose={() => {
+            setShowAccountModal(false);
+            setEditingAccount(null);
+          }}
           onCreated={async () => {
             await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
-            setFeedback('Conta criada com sucesso.');
+            setFeedback(
+              editingAccount ? 'Conta atualizada com sucesso.' : 'Conta criada com sucesso.',
+            );
+            setEditingAccount(null);
           }}
         />
       )}

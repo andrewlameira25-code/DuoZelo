@@ -5,6 +5,8 @@ import { AppError } from '../../utils/appError.js';
 import { CoupleModel } from './couple.model.js';
 import { CoupleUserModel } from './coupleUser.model.js';
 import { InviteModel } from './invite.model.js';
+import { AccountModel } from '../accounts/account.model.js';
+import { TransactionModel } from '../transactions/transaction.model.js';
 import { recordAudit } from '../audit/audit.model.js';
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -282,6 +284,30 @@ export async function acceptCoupleInvite(
     });
   } finally {
     await session.endSession();
+  }
+
+  // Se o usuário que aceitou o convite possuía um espaço solo vazio, arquiva-o para evitar confusão de 2 espaços
+  const otherLinks = await CoupleUserModel.find({
+    userId,
+    ativo: true,
+    coupleId: { $ne: joinedCoupleId },
+  }).lean<Array<{ _id: mongoose.Types.ObjectId; coupleId: mongoose.Types.ObjectId }>>();
+
+  for (const link of otherLinks) {
+    const membersInOther = await CoupleUserModel.countDocuments({
+      coupleId: link.coupleId,
+      ativo: true,
+    });
+    if (membersInOther === 1) {
+      const [hasAccounts, hasTx] = await Promise.all([
+        AccountModel.exists({ coupleId: link.coupleId, ativa: true }),
+        TransactionModel.exists({ coupleId: link.coupleId, deletedAt: { $exists: false } }),
+      ]);
+      if (!hasAccounts && !hasTx) {
+        await CoupleUserModel.updateOne({ _id: link._id }, { $set: { ativo: false } });
+        await CoupleModel.updateOne({ _id: link.coupleId }, { $set: { status: 'dissolvido' } });
+      }
+    }
   }
 
   await recordAudit({

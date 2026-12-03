@@ -9,10 +9,11 @@ import {
   type TipoConta,
   type Visibilidade,
 } from '@duozelo/shared';
-import { apiFetch, ApiClientError } from '@/lib/api';
+import { apiFetch, ApiClientError, type AccountItem } from '@/lib/api';
 
 interface AccountModalProps {
   coupleId: string;
+  editingAccount?: AccountItem | null;
   onClose: () => void;
   onCreated: () => Promise<void>;
 }
@@ -32,11 +33,19 @@ const LABELS_VISIBILIDADE: Record<Visibilidade, string> = {
   privada: 'Privada (somente você vê)',
 };
 
-export function AccountModal({ coupleId, onClose, onCreated }: AccountModalProps) {
-  const [nome, setNome] = useState('');
-  const [tipo, setTipo] = useState<TipoConta>('corrente');
+export function AccountModal({
+  coupleId,
+  editingAccount,
+  onClose,
+  onCreated,
+}: AccountModalProps) {
+  const isEditing = Boolean(editingAccount);
+  const [nome, setNome] = useState(editingAccount?.nome ?? '');
+  const [tipo, setTipo] = useState<TipoConta>((editingAccount?.tipo as TipoConta) ?? 'corrente');
   const [saldoStr, setSaldoStr] = useState('0,00');
-  const [visibilidade, setVisibilidade] = useState<Visibilidade>('compartilhada');
+  const [visibilidade, setVisibilidade] = useState<Visibilidade>(
+    editingAccount?.visibilidade ?? 'compartilhada',
+  );
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -46,27 +55,34 @@ export function AccountModal({ coupleId, onClose, onCreated }: AccountModalProps
     setLoading(true);
 
     try {
-      const normalized = Number(saldoStr.replace(/\./g, '').replace(',', '.'));
-      if (!Number.isFinite(normalized)) {
-        setErro('Informe um saldo inicial válido (ex.: 1500,00)');
-        setLoading(false);
-        return;
-      }
+      if (isEditing && editingAccount) {
+        await apiFetch(`/api/v1/couples/${coupleId}/accounts/${editingAccount.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ nome, tipo, visibilidade }),
+        });
+      } else {
+        const normalized = Number(saldoStr.replace(/\./g, '').replace(',', '.'));
+        if (!Number.isFinite(normalized)) {
+          setErro('Informe um saldo inicial válido (ex.: 1500,00)');
+          setLoading(false);
+          return;
+        }
 
-      await apiFetch(`/api/v1/couples/${coupleId}/accounts`, {
-        method: 'POST',
-        body: JSON.stringify({
-          nome,
-          tipo,
-          saldoInicial: reaisParaCentavos(normalized),
-          visibilidade,
-        }),
-      });
+        await apiFetch(`/api/v1/couples/${coupleId}/accounts`, {
+          method: 'POST',
+          body: JSON.stringify({
+            nome,
+            tipo,
+            saldoInicial: reaisParaCentavos(normalized),
+            visibilidade,
+          }),
+        });
+      }
 
       await onCreated();
       onClose();
     } catch (err) {
-      setErro(err instanceof ApiClientError ? err.message : 'Erro ao criar conta.');
+      setErro(err instanceof ApiClientError ? err.message : 'Erro ao salvar conta.');
     } finally {
       setLoading(false);
     }
@@ -76,7 +92,9 @@ export function AccountModal({ coupleId, onClose, onCreated }: AccountModalProps
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900">Nova Conta</h2>
+          <h2 className="text-base font-bold text-slate-900">
+            {isEditing ? 'Editar Conta' : 'Nova Conta'}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -116,19 +134,21 @@ export function AccountModal({ coupleId, onClose, onCreated }: AccountModalProps
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Saldo inicial (R$)
-              </label>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={saldoStr}
-                onChange={(e) => setSaldoStr(e.target.value)}
-                placeholder="0,00"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-brand-600"
-              />
-            </div>
+            {!isEditing && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Saldo inicial (R$)
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={saldoStr}
+                  onChange={(e) => setSaldoStr(e.target.value)}
+                  placeholder="0,00"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-brand-600"
+                />
+              </div>
+            )}
           </div>
 
           <div>
