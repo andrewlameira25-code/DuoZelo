@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  AlertTriangle,
   ArrowDownCircle,
   ArrowLeftRight,
   ArrowUpCircle,
   Check,
   Copy,
   HeartHandshake,
+  HelpCircle,
   Link2,
   Loader2,
   LogOut,
@@ -66,6 +68,7 @@ import { NaturalInputBar } from '@/components/NaturalInputBar';
 import { GenerosityTab } from '@/components/GenerosityTab';
 import { LearnAndBadgesTab } from '@/components/LearnAndBadgesTab';
 import { CoupleFeatureGate } from '@/components/CoupleFeatureGate';
+import { ProductTour, type TourStep } from '@/components/ProductTour';
 
 const LABELS_MODELOS: Record<ModeloDivisao, string> = {
   junto: 'Tudo junto (100% comum)',
@@ -136,6 +139,11 @@ export default function AppDashboardPage() {
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [showTour, setShowTour] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadFinanceData = useCallback(
     async (coupleId: string, month: string, escopo: 'todos' | 'comum' | 'individual') => {
@@ -186,6 +194,14 @@ export default function AppDashboardPage() {
         );
         setUser(me.user);
         setCouples(me.couples);
+        try {
+          const seenKey = `duozelo_tour_v1_done_${me.user.id}`;
+          if (!window.localStorage.getItem(seenKey)) {
+            setShowTour(true);
+          }
+        } catch {
+          // ignore storage access errors in private mode
+        }
         if (me.couples[0]) {
           const cid = me.couples[0].coupleId;
           const params = new URLSearchParams(window.location.search);
@@ -351,18 +367,101 @@ export default function AppDashboardPage() {
     router.replace('/login');
   }
 
-  async function handleDeleteMyAccount() {
-    if (
-      !window.confirm(
-        'Tem certeza que deseja excluir sua conta (LGPD)? Seus dados pessoais serão anonimizados e sua sessão será encerrada permanentemente.',
-      )
-    ) {
-      return;
+  function handleCloseTour() {
+    setShowTour(false);
+    if (user?.id) {
+      try {
+        window.localStorage.setItem(`duozelo_tour_v1_done_${user.id}`, '1');
+      } catch {
+        // ignore storage errors
+      }
     }
-    await apiFetch('/api/v1/auth/me', { method: 'DELETE' });
-    setAccessToken(null);
-    router.replace('/');
   }
+
+  async function handleConfirmDeleteMyAccount() {
+    if (deleteConfirmText.trim().toUpperCase() !== 'EXCLUIR') return;
+    setDeletingAccount(true);
+    setDeleteError(null);
+    try {
+      await apiFetch('/api/v1/auth/me', { method: 'DELETE' });
+      setAccessToken(null);
+      router.replace('/');
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'Não foi possível excluir sua conta agora.',
+      );
+      setDeletingAccount(false);
+    }
+  }
+
+  const tourSteps: TourStep[] = [
+    {
+      id: 'welcome',
+      badge: 'Passo 1 de 6 · Boas-vindas',
+      title: 'Bem-vindo(a) ao DuoZelo!',
+      description:
+        'Aqui você organiza sua vida financeira em segundos — sem planilhas e sem perder sua privacidade. Você pode usar sozinho (Modo Solo) ou convidar seu par quando quiser.',
+      tip: 'Este tour leva menos de 45 segundos e você pode revê-lo clicando no ícone "?" no topo.',
+    },
+    {
+      id: 'create-account',
+      selector: '[data-tour="primary-action"]',
+      tab: 'extrato',
+      badge: 'Passo 2 de 6 · 1ª Conta',
+      title: '1. Crie sua 1ª Conta ou Carteira',
+      description:
+        'Comece cadastrando onde seu dinheiro fica (ex.: Nubank, Itaú, Carteira). Em cada conta você escolhe se ela é Privada (só você vê), Agregada ou Compartilhada.',
+      tip: 'Sem conta cadastrada não é possível registrar lançamentos — leve 10 segundos para criar a primeira.',
+    },
+    {
+      id: 'income',
+      selector: '[data-tour="primary-action"]',
+      tab: 'extrato',
+      badge: 'Passo 3 de 6 · Recebimento',
+      title: '2. Cadastre um Recebimento (Entrada)',
+      description:
+        'Use o botão "+ Lançar" para registrar seu salário, freela ou qualquer entrada de dinheiro. Assim seu saldo e o resumo do mês já começam no valor real.',
+      tip: 'Você também pode escolher se a entrada é individual ou comum do casal.',
+    },
+    {
+      id: 'quick-expense',
+      selector: '[data-tour="quick-entry"]',
+      tab: 'extrato',
+      badge: 'Passo 4 de 6 · Gasto Rápido',
+      title: '3. Registre Gastos em 5 segundos',
+      description:
+        'Na barra inteligente, basta digitar como você fala — por exemplo: "mercado 180" ou "uber 32". O DuoZelo identifica o valor, a categoria e atualiza seu saldo na hora.',
+      tip: 'Funciona também para entradas: tente digitar "salário 4500"!',
+    },
+    {
+      id: 'tabs',
+      selector: '[data-tour="nav-tabs"]',
+      tab: 'extrato',
+      badge: 'Passo 5 de 6 · Módulos',
+      title: '4. Cartões, Metas, Dívidas e Raio-X',
+      description:
+        'Navegue pelas abas para controlar faturas parceladas, metas de viagem/casa, simulador de saída das dívidas (Bola de Neve × Avalanche) e seu Raio-X financeiro.',
+    },
+    {
+      id: 'invite',
+      selector: '[data-tour="invite-partner"]',
+      tab: 'config',
+      badge: 'Passo 6 de 6 · Casal / Família',
+      title: '5. Quer compartilhar com seu par ou família?',
+      description:
+        'Caso queira compartilhar sua vida financeira com seu parceiro(a), gere o link de convite aqui e envie pelo WhatsApp. Na hora vocês desbloqueiam Acertos do Mês, Metas do Casal e Acordo.',
+      tip: 'Suas contas marcadas como "Privadas" continuam 100% invisíveis mesmo após vincular o casal.',
+      ...(accounts.length === 0
+        ? {
+            ctaLabel: 'Fazer agora (criar minha 1ª conta)',
+            onCta: () => {
+              setTab('extrato');
+              setShowAccountModal(true);
+            },
+          }
+        : {}),
+    },
+  ];
 
   if (loading) {
     return (
@@ -397,6 +496,7 @@ export default function AppDashboardPage() {
             {usableAccountsCount > 0 ? (
               <button
                 type="button"
+                data-tour="primary-action"
                 onClick={() => setShowTxModal(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-brand-800"
               >
@@ -406,6 +506,7 @@ export default function AppDashboardPage() {
             ) : (
               <button
                 type="button"
+                data-tour="primary-action"
                 onClick={() => setShowAccountModal(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-brand-800"
               >
@@ -413,6 +514,15 @@ export default function AppDashboardPage() {
                 Criar 1ª conta
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setShowTour(true)}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              title="Rever Tour Guiado"
+            >
+              <HelpCircle className="h-4 w-4" />
+            </button>
 
             {activeCouple && (
               <NotificationsBell
@@ -434,7 +544,10 @@ export default function AppDashboardPage() {
           </div>
         </div>
 
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 sm:px-6">
+        <nav
+          data-tour="nav-tabs"
+          className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 sm:px-6"
+        >
           {[
             { key: 'extrato' as const, label: 'Visão Geral' },
             { key: 'cartoes' as const, label: `Cartões (${cardsData?.cartoes.length ?? 0})` },
@@ -537,15 +650,17 @@ export default function AppDashboardPage() {
 
         {tab === 'extrato' && activeCouple && (
           <div className="space-y-6">
-            <NaturalInputBar
-              coupleId={activeCouple.id}
-              accounts={accounts}
-              categories={categories}
-              onCreated={async () => {
-                await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
-                setFeedback('Lançamento inteligente registrado!');
-              }}
-            />
+            <div data-tour="quick-entry">
+              <NaturalInputBar
+                coupleId={activeCouple.id}
+                accounts={accounts}
+                categories={categories}
+                onCreated={async () => {
+                  await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
+                  setFeedback('Lançamento inteligente registrado!');
+                }}
+              />
+            </div>
 
             <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-2xl border border-sand-200 bg-white p-4 shadow-xs">
@@ -964,7 +1079,10 @@ export default function AppDashboardPage() {
             </section>
 
             <div className="grid gap-6 md:grid-cols-2">
-              <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
+              <section
+                data-tour="invite-partner"
+                className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs"
+              >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-brand-700" />
@@ -1094,7 +1212,11 @@ export default function AppDashboardPage() {
               </div>
               <button
                 type="button"
-                onClick={() => void handleDeleteMyAccount()}
+                onClick={() => {
+                  setDeleteConfirmText('');
+                  setDeleteError(null);
+                  setDeleteModalOpen(true);
+                }}
                 className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 font-semibold text-rose-700 hover:bg-rose-100"
               >
                 Excluir minha conta (LGPD)
@@ -1135,6 +1257,93 @@ export default function AppDashboardPage() {
             setFeedback('Lançamento registrado e saldo atualizado.');
           }}
         />
+      )}
+
+      <ProductTour
+        open={showTour}
+        steps={tourSteps}
+        onEnsureTab={(targetTab) => setTab(targetTab as TabKey)}
+        onClose={handleCloseTour}
+      />
+
+      {deleteModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirmar exclusão definitiva de conta"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+                <AlertTriangle className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">
+                  Excluir sua conta permanentemente?
+                </h2>
+                <p className="text-xs text-slate-500">Ação irreversível (LGPD)</p>
+              </div>
+            </div>
+
+            <ul className="mt-4 space-y-1.5 rounded-xl bg-rose-50/70 p-3.5 text-xs text-rose-900">
+              <li>• Seu nome e e-mail serão anonimizados imediatamente;</li>
+              <li>• Seu vínculo com o espaço do casal será desativado;</li>
+              <li>• Todas as sessões ativas serão encerradas e não será possível desfazer.</li>
+            </ul>
+
+            <div className="mt-4">
+              <label
+                htmlFor="confirm-delete-lgpd"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Digite <span className="font-mono font-bold text-rose-700">EXCLUIR</span> para
+                confirmar:
+              </label>
+              <input
+                id="confirm-delete-lgpd"
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="EXCLUIR"
+                autoComplete="off"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-rose-500 focus:outline-none"
+              />
+            </div>
+
+            {deleteError && (
+              <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => {
+                  setDeleteModalOpen(false);
+                  setDeleteConfirmText('');
+                  setDeleteError(null);
+                }}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={
+                  deletingAccount || deleteConfirmText.trim().toUpperCase() !== 'EXCLUIR'
+                }
+                onClick={() => void handleConfirmDeleteMyAccount()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deletingAccount && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                Confirmar exclusão definitiva
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

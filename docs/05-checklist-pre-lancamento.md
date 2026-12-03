@@ -33,7 +33,8 @@
   - Explicação clara da privacidade granular (`privada | agregada | compartilhada`) e do direito de dissolução do vínculo (`RN07`).
   - Canal de contato do Encarregado (DPO): `andrewlameira30@gmail.com`.
 - [x] **Consentimento no `/cadastro`:** checkbox obrigatório com links clicáveis para `/termos` e `/privacidade` antes de criar conta.
-- [x] **Exclusão de conta em 1 clique (`DELETE /api/v1/auth/me`):** anonimização/exclusão lógica imediata do titular, desativação de vínculos e revogação de todas as sessões, acessível na aba `Contas & Casal` → `Privacidade & LGPD`.
+- [x] **Exclusão de conta com janela de confirmação (`DELETE /api/v1/auth/me`):** modal de confirmação exigindo digitar `EXCLUIR` antes de anonimizar o titular, desativar vínculos e revogar todas as sessões, acessível na aba `Contas & Casal` → `Privacidade & LGPD`.
+- [x] **Tour Guiado (Product Tour — 6 passos):** sequência interativa com spotlight na 1ª abertura do `/app` (boas-vindas, criar 1ª conta, recebimento, gasto rápido em PT-BR, abas de módulos e convite do parceiro/família + CTA direto "Criar minha 1ª conta"), reabrível pelo ícone `?` no topo.
 
 ---
 
