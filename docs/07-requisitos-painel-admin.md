@@ -46,7 +46,7 @@
   - Body: `{ action: 'grant_lifetime' | 'revoke_lifetime' | 'extend_trial_14d' }`
   - Atualiza `plano`, `planoVitalicio` ou `trialExpiraEm` com registro em `AuditModel`.
 - `GET /api/v1/admin/me`
-  - Retorna `{ isAdmin: true, email }` (usado pelo frontend para exibir o atalho discreto `Admin` no cabeçalho apenas para administradores).
+  - Retorna `{ isAdmin: true | false, email }` para verificação administrativa quando necessário (o acesso ao painel `/admin` é feito exclusivamente por URL direta, sem botão visível no `/app`).
 
 ---
 
