@@ -14,6 +14,7 @@ function CadastroForm() {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [aceitouTermos, setAceitouTermos] = useState(true);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -103,6 +104,30 @@ function CadastroForm() {
               className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
             />
           </div>
+
+          <label className="flex items-start gap-2 text-xs text-slate-600">
+            <input
+              type="checkbox"
+              required
+              checked={aceitouTermos}
+              onChange={(e) => setAceitouTermos(e.target.checked)}
+              className="mt-0.5 accent-brand-700"
+            />
+            <span>
+              Concordo com os{' '}
+              <Link href="/termos" className="font-semibold text-brand-700 hover:underline">
+                Termos de Uso
+              </Link>{' '}
+              e a{' '}
+              <Link
+                href="/privacidade"
+                className="font-semibold text-brand-700 hover:underline"
+              >
+                Política de Privacidade (LGPD)
+              </Link>
+              .
+            </span>
+          </label>
 
           {erro && (
             <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">

@@ -5,6 +5,7 @@ import { authGuard } from '../../middlewares/authGuard.js';
 import { authRateLimiter } from '../../middlewares/rateLimit.js';
 import { validate } from '../../middlewares/validate.js';
 import {
+  deleteAuthenticatedAccount,
   getAuthenticatedProfile,
   loginUser,
   registerUser,
@@ -104,4 +105,10 @@ authRouter.get('/me', authGuard, async (req, res) => {
 authRouter.patch('/me', authGuard, validate(updateProfileSchema), async (req, res) => {
   const profile = await updateAuthenticatedProfile(req.user!.id, req.body);
   res.json(profile);
+});
+
+authRouter.delete('/me', authGuard, async (req, res) => {
+  await deleteAuthenticatedAccount(req.user!.id);
+  clearRefreshCookie(res);
+  res.status(204).send();
 });

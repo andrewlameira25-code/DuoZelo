@@ -332,3 +332,30 @@ export async function updateAuthenticatedProfile(userId: string, input: UpdatePr
   await UserModel.updateOne({ _id: userId }, { $set: payload });
   return getAuthenticatedProfile(userId);
 }
+
+/**
+ * Exclusão de conta em 1 clique conforme LGPD (RNF03 / RN07).
+ * Anonimiza dados pessoais, desativa vínculos e revoga todas as sessões.
+ */
+export async function deleteAuthenticatedAccount(userId: string): Promise<void> {
+  const anonymizedEmail = `deleted_${userId}_${Date.now()}@duozelo.invalid`;
+
+  await Promise.all([
+    UserModel.updateOne(
+      { _id: userId },
+      {
+        $set: {
+          nome: 'Conta Excluída',
+          email: anonymizedEmail,
+          deletadoEm: new Date(),
+        },
+        $unset: { telefone: 1, fotoUrl: 1 },
+      },
+    ),
+    CoupleUserModel.updateMany({ userId }, { $set: { ativo: false } }),
+    RefreshTokenModel.updateMany(
+      { userId, revokedAt: { $exists: false } },
+      { $set: { revokedAt: new Date() } },
+    ),
+  ]);
+}

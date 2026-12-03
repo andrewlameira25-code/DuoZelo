@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowDownCircle,
@@ -348,6 +349,19 @@ export default function AppDashboardPage() {
     await apiFetch('/api/v1/auth/logout', { method: 'POST', skipAuthRefresh: true });
     setAccessToken(null);
     router.replace('/login');
+  }
+
+  async function handleDeleteMyAccount() {
+    if (
+      !window.confirm(
+        'Tem certeza que deseja excluir sua conta (LGPD)? Seus dados pessoais serão anonimizados e sua sessão será encerrada permanentemente.',
+      )
+    ) {
+      return;
+    }
+    await apiFetch('/api/v1/auth/me', { method: 'DELETE' });
+    setAccessToken(null);
+    router.replace('/');
   }
 
   if (loading) {
@@ -1059,6 +1073,33 @@ export default function AppDashboardPage() {
                 </section>
               </CoupleFeatureGate>
             </div>
+
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sand-200 bg-white p-5 text-xs shadow-xs">
+              <div>
+                <p className="font-bold text-slate-900">Privacidade & LGPD</p>
+                <p className="mt-0.5 text-slate-600">
+                  Consulte nossos{' '}
+                  <Link href="/termos" className="font-semibold text-brand-700 hover:underline">
+                    Termos de Uso
+                  </Link>{' '}
+                  e{' '}
+                  <Link
+                    href="/privacidade"
+                    className="font-semibold text-brand-700 hover:underline"
+                  >
+                    Política de Privacidade
+                  </Link>
+                  .
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleDeleteMyAccount()}
+                className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 font-semibold text-rose-700 hover:bg-rose-100"
+              >
+                Excluir minha conta (LGPD)
+              </button>
+            </section>
           </div>
         )}
       </main>

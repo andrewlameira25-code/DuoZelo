@@ -21,17 +21,19 @@
 
 ---
 
-## 2. Conformidade LGPD & Regulatório (`RNF03`)
+## 2. Conformidade LGPD, Regulatório (`RNF03`) & Página de Vendas
 
-- [ ] **Página `/termos` (Termos de Uso):**
-  - Declarar explicitamente que o DuoZelo é uma **ferramenta de organização financeira** e não presta consultoria ou recomendação de investimentos (compliance CVM).
+- [x] **Página de Vendas na raiz (`/`):**
+  - Visitantes que acessam o domínio (`https://duo-zelo.vercel.app`) caem direto na landing page comercial com proposta de valor, dores dos 4 perfis, como funciona em 3 passos, comparativo de planos (Grátis, Mensal R$ 19,90, Anual R$ 179,00), FAQ e CTAs para cadastro/trial 14 dias e login.
+- [x] **Página `/termos` (Termos de Uso):**
+  - Declara explicitamente que o DuoZelo é uma **ferramenta de organização financeira** e não presta consultoria ou recomendação de investimentos (compliance CVM).
   - Regras de uso do Plano Free, Trial de 14 dias e Passe Casal Premium (InfinitePay).
-- [ ] **Página `/privacidade` (Política de Privacidade LGPD):**
+- [x] **Página `/privacidade` (Política de Privacidade LGPD):**
   - Quais dados são coletados (nome, e-mail, lançamentos inseridos voluntariamente).
   - Explicação clara da privacidade granular (`privada | agregada | compartilhada`) e do direito de dissolução do vínculo (`RN07`).
-  - Canal de contato do Encarregado (DPO) para solicitações LGPD.
-- [ ] **Consentimento no `/cadastro`:** link clicável para Termos e Privacidade antes de criar conta.
-- [ ] **Exclusão de conta em 1 clique (`DELETE /api/v1/auth/me`):** anonimização/exclusão lógica imediata do titular e revogação de todas as sessões.
+  - Canal de contato do Encarregado (DPO): `andrewlameira30@gmail.com`.
+- [x] **Consentimento no `/cadastro`:** checkbox obrigatório com links clicáveis para `/termos` e `/privacidade` antes de criar conta.
+- [x] **Exclusão de conta em 1 clique (`DELETE /api/v1/auth/me`):** anonimização/exclusão lógica imediata do titular, desativação de vínculos e revogação de todas as sessões, acessível na aba `Contas & Casal` → `Privacidade & LGPD`.
 
 ---
 
@@ -49,7 +51,7 @@
 
 ## 4. Higiene de Dados para Abertura Beta
 
-- [ ] Manter o espaço fundador **`Andrew & Bianca`** como **Premium Vitalício (`planoVitalicio: true`)**.
+- [x] Manter o espaço fundador **`Andrew & Bianca`** como **Premium Vitalício (`planoVitalicio: true`)**.
 - [ ] Remover eventuais contas de teste avulsas criadas em abas anônimas antes de divulgar o link.
 - [ ] Aplicar o **Questionário de Validação (Seção 15 do documento inicial)** com os 10 primeiros casais beta e coletar feedback estruturado.
 
