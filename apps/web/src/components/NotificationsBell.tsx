@@ -6,6 +6,7 @@ import { apiFetch, type NotificationsResponse } from '@/lib/api';
 
 interface NotificationsBellProps {
   coupleId: string;
+  modoSolo?: boolean;
   data: NotificationsResponse | null;
   onRefresh: () => Promise<void>;
 }
@@ -17,7 +18,12 @@ const BADGE_STYLE: Record<string, string> = {
   info: 'border-sand-200 bg-sand-50',
 };
 
-export function NotificationsBell({ coupleId, data, onRefresh }: NotificationsBellProps) {
+export function NotificationsBell({
+  coupleId,
+  modoSolo = false,
+  data,
+  onRefresh,
+}: NotificationsBellProps) {
   const [open, setOpen] = useState(false);
 
   async function handleMarkRead(id: string) {
@@ -56,7 +62,9 @@ export function NotificationsBell({ coupleId, data, onRefresh }: NotificationsBe
         <div className="fixed inset-x-4 top-16 z-50 rounded-2xl border border-sand-200 bg-white p-4 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
           <div className="flex items-center justify-between border-b border-sand-100 pb-2.5">
             <div>
-              <p className="text-xs font-bold text-slate-900">Alertas do Casal</p>
+              <p className="text-xs font-bold text-slate-900">
+                {modoSolo ? 'Meus Alertas' : 'Alertas do Casal'}
+              </p>
               <p className="text-[11px] text-slate-500">Linguagem neutra · sem ruído</p>
             </div>
             <div className="flex items-center gap-2">

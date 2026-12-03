@@ -64,6 +64,7 @@ import { BillingCard } from '@/components/BillingCard';
 import { NaturalInputBar } from '@/components/NaturalInputBar';
 import { GenerosityTab } from '@/components/GenerosityTab';
 import { LearnAndBadgesTab } from '@/components/LearnAndBadgesTab';
+import { CoupleFeatureGate } from '@/components/CoupleFeatureGate';
 
 const LABELS_MODELOS: Record<ModeloDivisao, string> = {
   junto: 'Tudo junto (100% comum)',
@@ -402,6 +403,7 @@ export default function AppDashboardPage() {
             {activeCouple && (
               <NotificationsBell
                 coupleId={activeCouple.id}
+                modoSolo={activeCouple.modoSolo}
                 data={notifications}
                 onRefresh={refreshAll}
               />
@@ -432,7 +434,10 @@ export default function AppDashboardPage() {
             ...(activeCouple?.generosidadeAtiva
               ? [{ key: 'generosidade' as const, label: 'Generosidade' }]
               : []),
-            { key: 'config' as const, label: `Contas & Casal (${accounts.length})` },
+            {
+              key: 'config' as const,
+              label: `${activeCouple?.modoSolo ? 'Contas & Perfil' : 'Contas & Casal'} (${accounts.length})`,
+            },
           ].map((item) => (
             <button
               key={item.key}
@@ -755,13 +760,20 @@ export default function AppDashboardPage() {
         )}
 
         {tab === 'acertos' && activeCouple && (
-          <SettlementsTab
+          <CoupleFeatureGate
             coupleId={activeCouple.id}
-            competencia={competencia}
-            user={user}
-            summary={settlement}
-            onRefresh={refreshAll}
-          />
+            locked={activeCouple.modoSolo}
+            titulo="Divisão justa e Acertos automáticos"
+            descricao="No modo casal, o DuoZelo calcula automaticamente quem pagou o quê e quanto cada um deve transferir no fim do mês — sem planilhas e sem climão."
+          >
+            <SettlementsTab
+              coupleId={activeCouple.id}
+              competencia={competencia}
+              user={user}
+              summary={settlement}
+              onRefresh={refreshAll}
+            />
+          </CoupleFeatureGate>
         )}
 
         {tab === 'orcamento' && activeCouple && (
@@ -777,7 +789,12 @@ export default function AppDashboardPage() {
         )}
 
         {tab === 'metas' && activeCouple && (
-          <GoalsTab coupleId={activeCouple.id} goals={goals} onRefresh={refreshAll} />
+          <GoalsTab
+            coupleId={activeCouple.id}
+            goals={goals}
+            modoSolo={activeCouple.modoSolo}
+            onRefresh={refreshAll}
+          />
         )}
 
         {tab === 'dividas' && activeCouple && (
@@ -793,21 +810,29 @@ export default function AppDashboardPage() {
           <ReportsTab
             coupleId={activeCouple.id}
             competencia={competencia}
+            modoSolo={activeCouple.modoSolo}
             cashflow={cashflow}
             xray={xray}
           />
         )}
 
         {tab === 'reuniao' && activeCouple && (
-          <RelationshipTab
+          <CoupleFeatureGate
             coupleId={activeCouple.id}
-            competencia={competencia}
-            currentUserId={user?.id}
-            agreement={agreement}
-            agenda={agenda}
-            atas={atas}
-            onRefresh={refreshAll}
-          />
+            locked={activeCouple.modoSolo}
+            titulo="Acordo do Casal e Reunião Mensal"
+            descricao="Combine o teto de consulta prévia, assine o Acordo do Casal e receba todo mês a pauta automática (3 vitórias, 2 alertas, 1 decisão) para alinharem o futuro juntos."
+          >
+            <RelationshipTab
+              coupleId={activeCouple.id}
+              competencia={competencia}
+              currentUserId={user?.id}
+              agreement={agreement}
+              agenda={agenda}
+              atas={atas}
+              onRefresh={refreshAll}
+            />
+          </CoupleFeatureGate>
         )}
 
         {tab === 'aprender' && activeCouple && (
@@ -995,37 +1020,44 @@ export default function AppDashboardPage() {
                 )}
               </section>
 
-              <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center gap-2">
-                  <Scale className="h-4 w-4 text-brand-700" />
-                  <h2 className="text-sm font-bold text-slate-900">Modelo de Divisão</h2>
-                </div>
-                <p className="mt-1 text-xs text-slate-600">
-                  Alterar o modelo vale para lançamentos futuros (RN05).
-                </p>
+              <CoupleFeatureGate
+                coupleId={activeCouple.id}
+                locked={activeCouple.modoSolo}
+                titulo="Modelos de Divisão do Casal"
+                descricao="Convide seu parceiro(a) para escolher entre Tudo junto, 50/50, Proporcional à renda, Por categoria, Mesada ou Híbrido."
+              >
+                <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
+                  <div className="flex items-center gap-2">
+                    <Scale className="h-4 w-4 text-brand-700" />
+                    <h2 className="text-sm font-bold text-slate-900">Modelo de Divisão</h2>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Alterar o modelo vale para lançamentos futuros (RN05).
+                  </p>
 
-                <div className="mt-4 space-y-2">
-                  {MODELOS_DIVISAO.map((m) => {
-                    const selected = activeCouple.modeloDivisao === m;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        disabled={savingModel}
-                        onClick={() => void handleChangeModelo(m)}
-                        className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition ${
-                          selected
-                            ? 'border-brand-600 bg-brand-50 text-brand-900'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-sand-50'
-                        }`}
-                      >
-                        <span>{LABELS_MODELOS[m]}</span>
-                        {selected && <Check className="h-4 w-4 text-brand-700" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+                  <div className="mt-4 space-y-2">
+                    {MODELOS_DIVISAO.map((m) => {
+                      const selected = activeCouple.modeloDivisao === m;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          disabled={savingModel}
+                          onClick={() => void handleChangeModelo(m)}
+                          className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition ${
+                            selected
+                              ? 'border-brand-600 bg-brand-50 text-brand-900'
+                              : 'border-slate-200 bg-white text-slate-700 hover:bg-sand-50'
+                          }`}
+                        >
+                          <span>{LABELS_MODELOS[m]}</span>
+                          {selected && <Check className="h-4 w-4 text-brand-700" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              </CoupleFeatureGate>
             </div>
           </div>
         )}

@@ -8,6 +8,7 @@ import { apiFetch, ApiClientError, type GoalItem } from '@/lib/api';
 interface GoalsTabProps {
   coupleId: string;
   goals: GoalItem[];
+  modoSolo?: boolean;
   onRefresh: () => Promise<void>;
 }
 
@@ -28,7 +29,7 @@ function formatarMeses(n: number): string {
   return n === 1 ? '1 mês' : `${n} meses`;
 }
 
-export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
+export function GoalsTab({ coupleId, goals, modoSolo = false, onRefresh }: GoalsTabProps) {
   const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
   const [nome, setNome] = useState('');
   const [alvoStr, setAlvoStr] = useState('');
@@ -135,7 +136,9 @@ export function GoalsTab({ coupleId, goals, onRefresh }: GoalsTabProps) {
       <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
         <div className="flex items-center gap-2">
           <Target className="h-4 w-4 text-brand-700" />
-          <h2 className="text-sm font-bold text-slate-900">Nova Meta do Casal</h2>
+          <h2 className="text-sm font-bold text-slate-900">
+            {modoSolo ? 'Minhas Metas' : 'Nova Meta do Casal'}
+          </h2>
         </div>
 
         <div className="mt-3 flex flex-wrap gap-1.5">

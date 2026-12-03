@@ -19,11 +19,18 @@ import {
 interface ReportsTabProps {
   coupleId: string;
   competencia: string;
+  modoSolo?: boolean;
   cashflow: CashflowProjectionResponse | null;
   xray: CoupleXRayResponse | null;
 }
 
-export function ReportsTab({ coupleId, competencia, cashflow, xray }: ReportsTabProps) {
+export function ReportsTab({
+  coupleId,
+  competencia,
+  modoSolo = false,
+  cashflow,
+  xray,
+}: ReportsTabProps) {
   const [downloading, setDownloading] = useState(false);
 
   async function handleExportCsv() {
@@ -68,7 +75,9 @@ export function ReportsTab({ coupleId, competencia, cashflow, xray }: ReportsTab
             Relatórios & Projeções ({competencia})
           </h2>
           <p className="text-xs text-slate-500">
-            Raio-X do casal, semáforo de saúde financeira e fluxo de caixa projetado.
+            {modoSolo
+              ? 'Seu Raio-X financeiro, semáforo de saúde e fluxo de caixa projetado.'
+              : 'Raio-X do casal, semáforo de saúde financeira e fluxo de caixa projetado.'}
           </p>
         </div>
 
@@ -98,7 +107,9 @@ export function ReportsTab({ coupleId, competencia, cashflow, xray }: ReportsTab
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-brand-700" />
-              <h3 className="text-sm font-bold text-slate-900">Raio-X do Casal</h3>
+              <h3 className="text-sm font-bold text-slate-900">
+                {modoSolo ? 'Meu Raio-X Financeiro' : 'Raio-X do Casal'}
+              </h3>
             </div>
             <span className={`rounded-full border px-3 py-0.5 text-xs font-bold ${statusColor}`}>
               Saúde: {nota}/100

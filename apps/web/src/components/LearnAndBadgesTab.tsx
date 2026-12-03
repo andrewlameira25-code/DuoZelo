@@ -87,7 +87,7 @@ export function LearnAndBadgesTab({
           <div className="flex items-center gap-2">
             <Award className="h-4 w-4 text-brand-700" />
             <h2 className="text-sm font-bold text-slate-900">
-              Conquistas do Casal ({totalConquistadas}/{badges.length})
+              {couple.modoSolo ? 'Minhas Conquistas' : 'Conquistas do Casal'} ({totalConquistadas}/{badges.length})
             </h2>
           </div>
           <span className="text-xs font-semibold text-brand-700">Gamificação Positiva</span>
