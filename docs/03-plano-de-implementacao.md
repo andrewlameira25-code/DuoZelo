@@ -117,14 +117,18 @@
 
 ---
 
-## FASE 4 — Diferenciais & Expansão Contínua (Pós-Tração)
+## FASE 4 — Diferenciais & Expansão Contínua (Escopo R$ 0 ✅)
 
-Escopo priorizado conforme feedback real dos primeiros 100 casais:
-1. **Módulo Generosidade (opcional, ativável — `RF65`):** dízimo/ofertas como primeira linha do orçamento, metas de doação e princípios de mordomia.
-2. **IA de Categorização e Entrada por Linguagem Natural (`RF24–RF25`):** regras aprendidas + parser via LLM com cache no Redis.
-3. **OCR de Cupom Fiscal (`RF23`):** leitura automatizada via Vision API / Cloudinary AI.
-4. **Open Finance (`RF22`):** integração Pluggy/Belvo exclusiva para plano Premium (após validação de unit economics).
-5. **Engajamento (`RF60, RF63–RF64`):** comentários/emojis por transação, trilha educativa (pílulas de 2 min), gamificação positiva e Cofre de Documentos / Plano de Sucessão.
+### Entregue a Custo R$ 0,00 ✅
+- [x] **Módulo Generosidade & Mordomia (`RF65` — desativado por padrão, ativável em 1 clique):** dízimos com sugestão de 10% sobre receitas, ofertas, doações e princípio/versículo do mês.
+- [x] **Entrada por Linguagem Natural + Auto-Categorização Local (`RF24–RF25`):** motor `nl-parser.ts` em PT-BR (sem custo de API de LLM) + barra interativa na Visão Geral.
+- [x] **Comentários & Emojis por Transação (`RF60`):** conversa contextual direto no extrato.
+- [x] **Gamificação Positiva + Trilha Educativa Curta (`RF63–RF64`):** selos dinâmicos do casal e pílulas de 2 min.
+- [x] **Ícones PWA oficiais (`/icon.svg`) + Detalhamento de compras por fatura.**
+
+### Itens Pagos / Pós-Tração (Não contratados — aguardam orçamento/validação comercial)
+- [ ] **Open Finance (`RF22` — Pluggy/Belvo):** contratação somente após validação de unit economics.
+- [ ] **OCR de Cupom Fiscal via Vision API / LLM paga (`RF23`):** ativar apenas com base pagante no Casal Premium.
 
 ---
 

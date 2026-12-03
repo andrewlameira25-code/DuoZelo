@@ -20,6 +20,15 @@ const transactionSchema = new Schema(
     parcelaN: { type: Number },
     parcelaTotal: { type: Number },
     importHash: { type: String },
+    comentarios: [
+      {
+        autorId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        autorNome: { type: String, required: true },
+        texto: { type: String, required: true, trim: true },
+        emoji: { type: String },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
     visibilidade: { type: String, enum: VISIBILIDADES, default: 'compartilhada' },
     deletedAt: { type: Date },
   },

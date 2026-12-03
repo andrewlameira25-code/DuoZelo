@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  addCommentSchema,
   createTransactionSchema,
   importTransactionsSchema,
   listTransactionsQuerySchema,
@@ -8,6 +9,7 @@ import { authGuard } from '../../middlewares/authGuard.js';
 import { tenantGuard } from '../../middlewares/tenantGuard.js';
 import { validate } from '../../middlewares/validate.js';
 import {
+  addTransactionComment,
   createTransaction,
   deleteTransaction,
   importTransactionsBatch,
@@ -38,6 +40,16 @@ transactionsRouter.post('/import', validate(importTransactionsSchema), async (re
   });
   res.status(201).json(result);
 });
+
+transactionsRouter.post(
+  '/:transactionId/comments',
+  validate(addCommentSchema),
+  async (req, res) => {
+    const txId = typeof req.params.transactionId === 'string' ? req.params.transactionId : '';
+    const result = await addTransactionComment(req.coupleId!, txId, req.user!.id, req.body);
+    res.status(201).json(result);
+  },
+);
 
 transactionsRouter.delete('/:transactionId', async (req, res) => {
   const txId = typeof req.params.transactionId === 'string' ? req.params.transactionId : '';

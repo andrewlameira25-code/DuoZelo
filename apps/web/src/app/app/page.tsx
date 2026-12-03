@@ -12,8 +12,10 @@ import {
   Link2,
   Loader2,
   LogOut,
+  MessageCircle,
   Plus,
   Scale,
+  Send,
   Trash2,
   Users,
   Wallet,
@@ -36,6 +38,7 @@ import {
   type CoupleSummary,
   type CoupleXRayResponse,
   type DebtsResponse,
+  type GenerosityResponse,
   type GoalItem,
   type MeetingAgendaResponse,
   type MeetingMinuteItem,
@@ -57,6 +60,9 @@ import { RelationshipTab } from '@/components/RelationshipTab';
 import { CardsTab } from '@/components/CardsTab';
 import { DebtsAndImportTab } from '@/components/DebtsAndImportTab';
 import { BillingCard } from '@/components/BillingCard';
+import { NaturalInputBar } from '@/components/NaturalInputBar';
+import { GenerosityTab } from '@/components/GenerosityTab';
+import { LearnAndBadgesTab } from '@/components/LearnAndBadgesTab';
 
 const LABELS_MODELOS: Record<ModeloDivisao, string> = {
   junto: 'Tudo junto (100% comum)',
@@ -76,6 +82,8 @@ type TabKey =
   | 'dividas'
   | 'relatorios'
   | 'reuniao'
+  | 'aprender'
+  | 'generosidade'
   | 'config';
 
 function getCurrentMonth(): string {
@@ -111,6 +119,10 @@ export default function AppDashboardPage() {
   const [cardsData, setCardsData] = useState<CardsResponse | null>(null);
   const [debtsData, setDebtsData] = useState<DebtsResponse | null>(null);
   const [billing, setBilling] = useState<BillingStatusResponse | null>(null);
+  const [generosity, setGenerosity] = useState<GenerosityResponse | null>(null);
+  const [commentTxId, setCommentTxId] = useState<string | null>(null);
+  const [commentText, setCommentText] = useState('');
+  const [commentEmoji, setCommentEmoji] = useState('😄');
 
   const [loading, setLoading] = useState(true);
   const [showAccountModal, setShowAccountModal] = useState(false);
@@ -150,6 +162,7 @@ export default function AppDashboardPage() {
       setCardsData(data.cards);
       setDebtsData(data.debts);
       setBilling(data.billing);
+      setGenerosity(data.generosity);
     },
     [],
   );
@@ -220,6 +233,33 @@ export default function AppDashboardPage() {
     if (activeCouple) {
       await loadFinanceData(activeCouple.id, nextMonth, nextEscopo);
     }
+  }
+
+  async function handleAddComment(txId: string) {
+    if (!activeCouple || !commentText.trim()) return;
+    await apiFetch(`/api/v1/couples/${activeCouple.id}/transactions/${txId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ texto: commentText.trim(), emoji: commentEmoji }),
+    });
+    setCommentTxId(null);
+    setCommentText('');
+    await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
+  }
+
+  async function handleToggleGenerosidade() {
+    if (!activeCouple) return;
+    const nextValue = !activeCouple.generosidadeAtiva;
+    await apiFetch(`/api/v1/couples/${activeCouple.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ generosidadeAtiva: nextValue }),
+    });
+    await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
+    if (!nextValue && tab === 'generosidade') setTab('config');
+    setFeedback(
+      nextValue
+        ? 'Módulo Generosidade / Mordomia ativado no menu superior!'
+        : 'Módulo Generosidade ocultado.',
+    );
   }
 
   async function handleDeleteTx(txId: string) {
@@ -356,19 +396,21 @@ export default function AppDashboardPage() {
         </div>
 
         <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 sm:px-6">
-          {(
-            [
-              { key: 'extrato', label: 'Visão Geral' },
-              { key: 'cartoes', label: `Cartões (${cardsData?.cartoes.length ?? 0})` },
-              { key: 'acertos', label: 'Acertos' },
-              { key: 'orcamento', label: 'Orçamento & Fixas' },
-              { key: 'metas', label: `Metas (${goals.length})` },
-              { key: 'dividas', label: 'Dívidas & CSV' },
-              { key: 'relatorios', label: 'Relatórios' },
-              { key: 'reuniao', label: 'Reunião & Acordo' },
-              { key: 'config', label: `Contas & Casal (${accounts.length})` },
-            ] as const
-          ).map((item) => (
+          {[
+            { key: 'extrato' as const, label: 'Visão Geral' },
+            { key: 'cartoes' as const, label: `Cartões (${cardsData?.cartoes.length ?? 0})` },
+            { key: 'acertos' as const, label: 'Acertos' },
+            { key: 'orcamento' as const, label: 'Orçamento & Fixas' },
+            { key: 'metas' as const, label: `Metas (${goals.length})` },
+            { key: 'dividas' as const, label: 'Dívidas & CSV' },
+            { key: 'relatorios' as const, label: 'Relatórios' },
+            { key: 'reuniao' as const, label: 'Reunião & Acordo' },
+            { key: 'aprender' as const, label: 'Conquistas' },
+            ...(activeCouple?.generosidadeAtiva
+              ? [{ key: 'generosidade' as const, label: 'Generosidade' }]
+              : []),
+            { key: 'config' as const, label: `Contas & Casal (${accounts.length})` },
+          ].map((item) => (
             <button
               key={item.key}
               type="button"
@@ -414,6 +456,16 @@ export default function AppDashboardPage() {
 
         {tab === 'extrato' && activeCouple && (
           <div className="space-y-6">
+            <NaturalInputBar
+              coupleId={activeCouple.id}
+              accounts={accounts}
+              categories={categories}
+              onCreated={async () => {
+                await loadFinanceData(activeCouple.id, competencia, escopoFiltro);
+                setFeedback('Lançamento inteligente registrado!');
+              }}
+            />
+
             <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-2xl border border-sand-200 bg-white p-4 shadow-xs">
                 <p className="text-xs font-medium text-slate-500">Saldo Consolidado</p>
@@ -502,64 +554,118 @@ export default function AppDashboardPage() {
                 ) : (
                   <ul className="mt-4 divide-y divide-sand-100">
                     {transactions.map((tx) => (
-                      <li
-                        key={tx.id}
-                        className="flex items-center justify-between gap-3 py-3"
-                      >
-                        <div className="flex items-center gap-3">
-                          {tx.tipo === 'receita' ? (
-                            <ArrowUpCircle className="h-5 w-5 shrink-0 text-brand-600" />
-                          ) : tx.tipo === 'despesa' ? (
-                            <ArrowDownCircle className="h-5 w-5 shrink-0 text-rose-500" />
-                          ) : (
-                            <ArrowLeftRight className="h-5 w-5 shrink-0 text-slate-500" />
-                          )}
-                          <div>
-                            <p className="text-sm font-semibold text-slate-900">
-                              {tx.descricao || tx.categoria?.nome || tx.tipo}
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              {new Date(tx.data).toLocaleDateString('pt-BR', {
-                                timeZone: 'UTC',
-                              })}
-                              {tx.conta ? ` · ${tx.conta.nome}` : ''}
-                              {tx.contaDestino ? ` → ${tx.contaDestino.nome}` : ''}
-                              {tx.categoria ? ` · ${tx.categoria.nome}` : ''}
-                              {tx.autor ? ` · por ${tx.autor.nome}` : ''}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                          <div className="text-right">
-                            <p
-                              className={`text-sm font-bold ${
-                                tx.tipo === 'receita'
-                                  ? 'text-brand-700'
-                                  : tx.tipo === 'despesa'
-                                    ? 'text-rose-600'
-                                    : 'text-slate-700'
-                              }`}
-                            >
-                              {tx.tipo === 'despesa' ? '- ' : tx.tipo === 'receita' ? '+ ' : ''}
-                              {formatarBRL(tx.valor)}
-                            </p>
-                            <span className="text-[10px] font-semibold uppercase text-slate-400">
-                              {tx.escopo}
-                            </span>
+                      <li key={tx.id} className="py-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            {tx.tipo === 'receita' ? (
+                              <ArrowUpCircle className="h-5 w-5 shrink-0 text-brand-600" />
+                            ) : tx.tipo === 'despesa' ? (
+                              <ArrowDownCircle className="h-5 w-5 shrink-0 text-rose-500" />
+                            ) : (
+                              <ArrowLeftRight className="h-5 w-5 shrink-0 text-slate-500" />
+                            )}
+                            <div>
+                              <p className="text-sm font-semibold text-slate-900">
+                                {tx.descricao || tx.categoria?.nome || tx.tipo}
+                              </p>
+                              <p className="text-xs text-slate-500">
+                                {new Date(tx.data).toLocaleDateString('pt-BR', {
+                                  timeZone: 'UTC',
+                                })}
+                                {tx.conta ? ` · ${tx.conta.nome}` : ''}
+                                {tx.contaDestino ? ` → ${tx.contaDestino.nome}` : ''}
+                                {tx.categoria ? ` · ${tx.categoria.nome}` : ''}
+                                {tx.autor ? ` · por ${tx.autor.nome}` : ''}
+                              </p>
+                            </div>
                           </div>
 
-                          {tx.podeExcluir && (
+                          <div className="flex items-center gap-2">
+                            <div className="text-right">
+                              <p
+                                className={`text-sm font-bold ${
+                                  tx.tipo === 'receita'
+                                    ? 'text-brand-700'
+                                    : tx.tipo === 'despesa'
+                                      ? 'text-rose-600'
+                                      : 'text-slate-700'
+                                }`}
+                              >
+                                {tx.tipo === 'despesa' ? '- ' : tx.tipo === 'receita' ? '+ ' : ''}
+                                {formatarBRL(tx.valor)}
+                              </p>
+                              <span className="text-[10px] font-semibold uppercase text-slate-400">
+                                {tx.escopo}
+                              </span>
+                            </div>
+
                             <button
                               type="button"
-                              onClick={() => void handleDeleteTx(tx.id)}
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                              title="Excluir e estornar saldo"
+                              onClick={() =>
+                                setCommentTxId(commentTxId === tx.id ? null : tx.id)
+                              }
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-sand-100 hover:text-brand-700"
+                              title="Comentar lançamento"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <MessageCircle className="h-4 w-4" />
                             </button>
-                          )}
+
+                            {tx.podeExcluir && (
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteTx(tx.id)}
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                title="Excluir e estornar saldo"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
                         </div>
+
+                        {(tx.comentarios?.length ?? 0) > 0 && (
+                          <div className="mt-2 ml-8 space-y-1">
+                            {tx.comentarios!.map((c) => (
+                              <p
+                                key={c.id}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-sand-50 px-2.5 py-1 text-[11px] text-slate-700"
+                              >
+                                {c.emoji && <span>{c.emoji}</span>}
+                                <strong>{c.autorNome}:</strong> {c.texto}
+                              </p>
+                            ))}
+                          </div>
+                        )}
+
+                        {commentTxId === tx.id && (
+                          <div className="mt-2 ml-8 flex items-center gap-1.5">
+                            <select
+                              value={commentEmoji}
+                              onChange={(e) => setCommentEmoji(e.target.value)}
+                              className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-xs"
+                            >
+                              {['😄', '❤️', '🙏', '🛒', '🎁', '✅'].map((em) => (
+                                <option key={em} value={em}>
+                                  {em}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="text"
+                              value={commentText}
+                              onChange={(e) => setCommentText(e.target.value)}
+                              placeholder="Adicionar nota ao parceiro..."
+                              className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs outline-none focus:border-brand-600"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void handleAddComment(tx.id)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-brand-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-800"
+                            >
+                              <Send className="h-3 w-3" />
+                            </button>
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -642,9 +748,50 @@ export default function AppDashboardPage() {
           />
         )}
 
+        {tab === 'aprender' && activeCouple && (
+          <LearnAndBadgesTab
+            couple={activeCouple}
+            transactions={transactions}
+            goals={goals}
+            agreement={agreement}
+            balancoMes={resumoMes.balanco}
+          />
+        )}
+
+        {tab === 'generosidade' && activeCouple && activeCouple.generosidadeAtiva && (
+          <GenerosityTab
+            coupleId={activeCouple.id}
+            data={generosity}
+            onRefresh={refreshAll}
+          />
+        )}
+
         {tab === 'config' && activeCouple && (
           <div className="space-y-6">
             <BillingCard coupleId={activeCouple.id} billing={billing} />
+
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sand-200 bg-white p-5 shadow-xs">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Módulo Generosidade & Mordomia (Opcional — RF65)
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Ative para acompanhar dízimos (sugestão de 10%), ofertas, doações e
+                  princípios de mordomia em uma aba dedicada.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleToggleGenerosidade()}
+                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                  activeCouple.generosidadeAtiva
+                    ? 'bg-brand-100 text-brand-900 hover:bg-brand-200'
+                    : 'bg-slate-900 text-white hover:bg-slate-800'
+                }`}
+              >
+                {activeCouple.generosidadeAtiva ? 'Ativado (clique para ocultar)' : 'Ativar módulo'}
+              </button>
+            </section>
 
             <section className="space-y-4">
               <div className="flex items-center justify-between">

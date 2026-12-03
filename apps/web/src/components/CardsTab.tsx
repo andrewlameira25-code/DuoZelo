@@ -319,6 +319,19 @@ export function CardsTab({
                       Sem compras nesta competência.
                     </p>
                   )}
+
+                  {(c.faturaMes?.itens?.length ?? 0) > 0 && (
+                    <ul className="mt-3 space-y-1 border-t border-sand-200 pt-2.5 text-[11px] text-slate-600">
+                      {c.faturaMes!.itens!.map((it) => (
+                        <li key={it.id} className="flex items-center justify-between gap-2">
+                          <span className="truncate">{it.descricao}</span>
+                          <span className="shrink-0 font-semibold text-slate-800">
+                            {formatarBRL(it.valor)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
                 <div className="mt-4">

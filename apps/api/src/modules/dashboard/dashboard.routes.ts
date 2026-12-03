@@ -22,6 +22,7 @@ import { getCashflowProjection, getCoupleXRay } from '../reports/reports.service
 import { listCardsWithInvoices } from '../cards/cards.service.js';
 import { listDebtsWithSimulation } from '../debts/debts.service.js';
 import { getBillingStatus } from '../billing/infinitepay.service.js';
+import { listGenerosity } from '../generosity/generosity.service.js';
 
 export const dashboardRouter = Router({ mergeParams: true });
 
@@ -142,6 +143,7 @@ dashboardRouter.get('/bootstrap', async (req, res) => {
     cards,
     debts,
     billing,
+    generosity,
   ] = await Promise.all([
     getCoupleDetails(coupleId),
     listAccounts(coupleId, userId),
@@ -181,6 +183,7 @@ dashboardRouter.get('/bootstrap', async (req, res) => {
     listCardsWithInvoices(coupleId, userId, competencia),
     listDebtsWithSimulation(coupleId, 20000),
     getBillingStatus(coupleId),
+    listGenerosity(coupleId, userId, competencia),
   ]);
 
   const byCategoryMap = new Map<
@@ -239,5 +242,6 @@ dashboardRouter.get('/bootstrap', async (req, res) => {
     cards,
     debts,
     billing,
+    generosity,
   });
 });

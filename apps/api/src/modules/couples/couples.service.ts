@@ -15,6 +15,7 @@ export async function getCoupleDetails(coupleId: string) {
     nome: string;
     modeloDivisao: string;
     plano: string;
+    generosidadeAtiva?: boolean;
     status: string;
     acordo?: { tetoConsultaPrevia?: number; valorLivreIndividual?: number };
     createdAt: Date;
@@ -54,6 +55,7 @@ export async function getCoupleDetails(coupleId: string) {
     nome: couple.nome,
     modeloDivisao: couple.modeloDivisao,
     plano: couple.plano,
+    generosidadeAtiva: Boolean(couple.generosidadeAtiva),
     status: couple.status,
     acordo: couple.acordo,
     modoSolo: members.length < 2,
@@ -75,6 +77,9 @@ export async function updateCouple(
   const updatePayload: Record<string, unknown> = {};
   if (input.nome !== undefined) updatePayload.nome = input.nome;
   if (input.modeloDivisao !== undefined) updatePayload.modeloDivisao = input.modeloDivisao;
+  if (input.generosidadeAtiva !== undefined) {
+    updatePayload.generosidadeAtiva = input.generosidadeAtiva;
+  }
   if (input.acordo?.tetoConsultaPrevia !== undefined) {
     updatePayload['acordo.tetoConsultaPrevia'] = input.acordo.tetoConsultaPrevia;
   }

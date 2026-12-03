@@ -80,6 +80,30 @@ export async function listCardsWithInvoices(
     }>
   >();
 
+  const monthInvoiceIds = monthInvoices.map((inv) => inv._id);
+  const invoiceItemsRaw =
+    monthInvoiceIds.length > 0
+      ? await TransactionModel.find({
+          coupleId,
+          faturaId: { $in: monthInvoiceIds },
+          deletedAt: { $exists: false },
+          $or: [{ visibilidade: 'compartilhada' }, { autorId: userId }],
+        })
+          .select('faturaId descricao valor data parcelaN parcelaTotal')
+          .sort({ data: -1 })
+          .lean<
+            Array<{
+              _id: mongoose.Types.ObjectId;
+              faturaId: mongoose.Types.ObjectId;
+              descricao: string;
+              valor: number;
+              data: Date;
+              parcelaN?: number;
+              parcelaTotal?: number;
+            }>
+          >()
+      : [];
+
   return {
     competencia,
     cartoes: cards.map((c) => {
@@ -88,6 +112,18 @@ export async function listCardsWithInvoices(
         .filter((inv) => inv.cardId.toString() === cid)
         .reduce((s, inv) => s + inv.valor, 0);
       const faturaAtual = monthInvoices.find((inv) => inv.cardId.toString() === cid);
+      const itensFatura = faturaAtual
+        ? invoiceItemsRaw
+            .filter((it) => it.faturaId.toString() === faturaAtual._id.toString())
+            .map((it) => ({
+              id: it._id.toString(),
+              descricao: it.descricao,
+              valor: it.valor,
+              data: it.data.toISOString().slice(0, 10),
+              parcelaN: it.parcelaN ?? 1,
+              parcelaTotal: it.parcelaTotal ?? 1,
+            }))
+        : [];
 
       return {
         id: cid,
@@ -110,6 +146,7 @@ export async function listCardsWithInvoices(
               status: faturaAtual.status,
               vencimento: faturaAtual.vencimento.toISOString().slice(0, 10),
               pagaEm: faturaAtual.pagaEm ?? null,
+              itens: itensFatura,
             }
           : null,
       };

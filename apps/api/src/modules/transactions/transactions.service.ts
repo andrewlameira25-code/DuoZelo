@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import type {
+  AddCommentInput,
   CreateTransactionInput,
   ImportTransactionsInput,
   ListTransactionsQuery,
@@ -10,6 +11,7 @@ import { buildVisibilityFilter } from '../../middlewares/tenantGuard.js';
 import { AccountModel } from '../accounts/account.model.js';
 import { CategoryModel } from '../categories/category.model.js';
 import { InvoiceModel } from '../cards/invoice.model.js';
+import { UserModel } from '../users/user.model.js';
 import { TransactionModel } from './transaction.model.js';
 import { recordAudit } from '../audit/audit.model.js';
 
@@ -174,6 +176,13 @@ interface PopulatedTx {
   contaDestinoId?: { _id: mongoose.Types.ObjectId; nome: string } | null;
   categoriaId?: { _id: mongoose.Types.ObjectId; nome: string; icone: string } | null;
   autorId: { _id: mongoose.Types.ObjectId; nome: string } | null;
+  comentarios?: Array<{
+    _id: mongoose.Types.ObjectId;
+    autorNome: string;
+    texto: string;
+    emoji?: string;
+    createdAt: Date;
+  }>;
 }
 
 export async function listTransactions(
@@ -231,6 +240,13 @@ export async function listTransactions(
           }
         : null,
       autor: tx.autorId ? { id: tx.autorId._id.toString(), nome: tx.autorId.nome } : null,
+      comentarios: (tx.comentarios ?? []).map((c) => ({
+        id: c._id.toString(),
+        autorNome: c.autorNome,
+        texto: c.texto,
+        emoji: c.emoji ?? null,
+        createdAt: c.createdAt,
+      })),
       podeExcluir: tx.visibilidade === 'compartilhada' || tx.autorId?._id.toString() === userId,
     };
   });
@@ -445,4 +461,43 @@ export async function importTransactionsBatch(
   });
 
   return { importados: novos.length, duplicadosIgnorados: duplicados };
+}
+
+export async function addTransactionComment(
+  coupleId: string,
+  transactionId: string,
+  userId: string,
+  input: AddCommentInput,
+) {
+  if (!mongoose.isValidObjectId(transactionId)) {
+    throw new AppError('ID de lançamento inválido', 400, 'INVALID_TRANSACTION_ID');
+  }
+
+  const user = await UserModel.findById(userId).select('nome').lean<{ nome: string } | null>();
+  const autorNome = user?.nome ?? 'Titular';
+
+  const updated = await TransactionModel.findOneAndUpdate(
+    {
+      _id: transactionId,
+      ...buildVisibilityFilter(coupleId, userId),
+    },
+    {
+      $push: {
+        comentarios: {
+          autorId: userId,
+          autorNome,
+          texto: input.texto,
+          emoji: input.emoji,
+          createdAt: new Date(),
+        },
+      },
+    },
+    { new: true },
+  );
+
+  if (!updated) {
+    throw new AppError('Lançamento não encontrado', 404, 'TRANSACTION_NOT_FOUND');
+  }
+
+  return { ok: true };
 }

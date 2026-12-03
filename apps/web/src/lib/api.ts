@@ -123,6 +123,7 @@ export interface CoupleDetails {
   nome: string;
   modeloDivisao: string;
   plano: string;
+  generosidadeAtiva?: boolean;
   status: string;
   modoSolo: boolean;
   acordo?: {
@@ -193,6 +194,13 @@ export interface TransactionItem {
   contaDestino: { id: string; nome: string } | null;
   categoria: { id: string; nome: string; icone: string } | null;
   autor: { id: string; nome: string } | null;
+  comentarios?: Array<{
+    id: string;
+    autorNome: string;
+    texto: string;
+    emoji: string | null;
+    createdAt: string;
+  }>;
   podeExcluir: boolean;
 }
 
@@ -399,6 +407,14 @@ export interface CardItem {
     status: string;
     vencimento: string;
     pagaEm: string | null;
+    itens?: Array<{
+      id: string;
+      descricao: string;
+      valor: number;
+      data: string;
+      parcelaN: number;
+      parcelaTotal: number;
+    }>;
   } | null;
 }
 
@@ -479,4 +495,25 @@ export interface BootstrapResponse {
   cards: CardsResponse;
   debts: DebtsResponse;
   billing: BillingStatusResponse;
+  generosity: GenerosityResponse;
+}
+
+export interface GenerosityResponse {
+  competencia: string;
+  totalMes: number;
+  receitasMes: number;
+  sugestaoDizimo10: number;
+  principioDoMes: {
+    referencia: string;
+    texto: string;
+  };
+  registros: Array<{
+    id: string;
+    tipo: 'dizimo' | 'oferta' | 'doacao';
+    valor: number;
+    destino: string;
+    data: string;
+    observacao: string;
+    autorNome: string;
+  }>;
 }

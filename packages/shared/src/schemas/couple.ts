@@ -4,6 +4,7 @@ import { MODELOS_DIVISAO } from '../constants/domain.js';
 export const updateCoupleSchema = z.object({
   nome: z.string().trim().min(2, 'Nome muito curto').max(80).optional(),
   modeloDivisao: z.enum(MODELOS_DIVISAO).optional(),
+  generosidadeAtiva: z.boolean().optional(),
   acordo: z
     .object({
       tetoConsultaPrevia: z.number().int().min(0).optional(),
